@@ -1,0 +1,738 @@
+{
+  "meta": [
+    {
+      "string": 6,
+      "midi": 40,
+      "file": "meta/6-40"
+    },
+    {
+      "string": 6,
+      "midi": 41,
+      "file": "meta/6-41"
+    },
+    {
+      "string": 6,
+      "midi": 42,
+      "file": "meta/6-42"
+    },
+    {
+      "string": 6,
+      "midi": 43,
+      "file": "meta/6-43"
+    },
+    {
+      "string": 6,
+      "midi": 44,
+      "file": "meta/6-44"
+    },
+    {
+      "string": 6,
+      "midi": 45,
+      "file": "meta/6-45"
+    },
+    {
+      "string": 6,
+      "midi": 46,
+      "file": "meta/6-46"
+    },
+    {
+      "string": 6,
+      "midi": 47,
+      "file": "meta/6-47"
+    },
+    {
+      "string": 6,
+      "midi": 48,
+      "file": "meta/6-48"
+    },
+    {
+      "string": 6,
+      "midi": 49,
+      "file": "meta/6-49"
+    },
+    {
+      "string": 6,
+      "midi": 50,
+      "file": "meta/6-50"
+    },
+    {
+      "string": 6,
+      "midi": 51,
+      "file": "meta/6-51"
+    },
+    {
+      "string": 6,
+      "midi": 52,
+      "file": "meta/6-52"
+    },
+    {
+      "string": 6,
+      "midi": 53,
+      "file": "meta/6-53"
+    },
+    {
+      "string": 6,
+      "midi": 54,
+      "file": "meta/6-54"
+    },
+    {
+      "string": 6,
+      "midi": 55,
+      "file": "meta/6-55"
+    },
+    {
+      "string": 6,
+      "midi": 56,
+      "file": "meta/6-56"
+    },
+    {
+      "string": 6,
+      "midi": 57,
+      "file": "meta/6-57"
+    },
+    {
+      "string": 6,
+      "midi": 58,
+      "file": "meta/6-58"
+    },
+    {
+      "string": 6,
+      "midi": 59,
+      "file": "meta/6-59"
+    },
+    {
+      "string": 5,
+      "midi": 45,
+      "file": "meta/5-45"
+    },
+    {
+      "string": 5,
+      "midi": 46,
+      "file": "meta/5-46"
+    },
+    {
+      "string": 5,
+      "midi": 47,
+      "file": "meta/5-47"
+    },
+    {
+      "string": 5,
+      "midi": 48,
+      "file": "meta/5-48"
+    },
+    {
+      "string": 5,
+      "midi": 49,
+      "file": "meta/5-49"
+    },
+    {
+      "string": 5,
+      "midi": 50,
+      "file": "meta/5-50"
+    },
+    {
+      "string": 5,
+      "midi": 51,
+      "file": "meta/5-51"
+    },
+    {
+      "string": 5,
+      "midi": 52,
+      "file": "meta/5-52"
+    },
+    {
+      "string": 5,
+      "midi": 53,
+      "file": "meta/5-53"
+    },
+    {
+      "string": 5,
+      "midi": 54,
+      "file": "meta/5-54"
+    },
+    {
+      "string": 5,
+      "midi": 55,
+      "file": "meta/5-55"
+    },
+    {
+      "string": 5,
+      "midi": 56,
+      "file": "meta/5-56"
+    },
+    {
+      "string": 5,
+      "midi": 57,
+      "file": "meta/5-57"
+    },
+    {
+      "string": 5,
+      "midi": 58,
+      "file": "meta/5-58"
+    },
+    {
+      "string": 5,
+      "midi": 59,
+      "file": "meta/5-59"
+    },
+    {
+      "string": 5,
+      "midi": 60,
+      "file": "meta/5-60"
+    },
+    {
+      "string": 5,
+      "midi": 61,
+      "file": "meta/5-61"
+    },
+    {
+      "string": 5,
+      "midi": 62,
+      "file": "meta/5-62"
+    },
+    {
+      "string": 5,
+      "midi": 63,
+      "file": "meta/5-63"
+    },
+    {
+      "string": 4,
+      "midi": 50,
+      "file": "meta/4-50"
+    },
+    {
+      "string": 4,
+      "midi": 51,
+      "file": "meta/4-51"
+    },
+    {
+      "string": 4,
+      "midi": 52,
+      "file": "meta/4-52"
+    },
+    {
+      "string": 4,
+      "midi": 53,
+      "file": "meta/4-53"
+    },
+    {
+      "string": 4,
+      "midi": 54,
+      "file": "meta/4-54"
+    },
+    {
+      "string": 4,
+      "midi": 55,
+      "file": "meta/4-55"
+    },
+    {
+      "string": 4,
+      "midi": 56,
+      "file": "meta/4-56"
+    },
+    {
+      "string": 4,
+      "midi": 57,
+      "file": "meta/4-57"
+    },
+    {
+      "string": 4,
+      "midi": 58,
+      "file": "meta/4-58"
+    },
+    {
+      "string": 4,
+      "midi": 59,
+      "file": "meta/4-59"
+    },
+    {
+      "string": 4,
+      "midi": 60,
+      "file": "meta/4-60"
+    },
+    {
+      "string": 4,
+      "midi": 61,
+      "file": "meta/4-61"
+    },
+    {
+      "string": 4,
+      "midi": 62,
+      "file": "meta/4-62"
+    },
+    {
+      "string": 4,
+      "midi": 63,
+      "file": "meta/4-63"
+    },
+    {
+      "string": 4,
+      "midi": 64,
+      "file": "meta/4-64"
+    },
+    {
+      "string": 4,
+      "midi": 65,
+      "file": "meta/4-65"
+    },
+    {
+      "string": 4,
+      "midi": 66,
+      "file": "meta/4-66"
+    },
+    {
+      "string": 4,
+      "midi": 67,
+      "file": "meta/4-67"
+    },
+    {
+      "string": 4,
+      "midi": 68,
+      "file": "meta/4-68"
+    },
+    {
+      "string": 3,
+      "midi": 55,
+      "file": "meta/3-55"
+    },
+    {
+      "string": 3,
+      "midi": 56,
+      "file": "meta/3-56"
+    },
+    {
+      "string": 3,
+      "midi": 57,
+      "file": "meta/3-57"
+    },
+    {
+      "string": 3,
+      "midi": 58,
+      "file": "meta/3-58"
+    },
+    {
+      "string": 3,
+      "midi": 59,
+      "file": "meta/3-59"
+    },
+    {
+      "string": 3,
+      "midi": 60,
+      "file": "meta/3-60"
+    },
+    {
+      "string": 3,
+      "midi": 61,
+      "file": "meta/3-61"
+    },
+    {
+      "string": 3,
+      "midi": 62,
+      "file": "meta/3-62"
+    },
+    {
+      "string": 3,
+      "midi": 63,
+      "file": "meta/3-63"
+    },
+    {
+      "string": 3,
+      "midi": 64,
+      "file": "meta/3-64"
+    },
+    {
+      "string": 3,
+      "midi": 65,
+      "file": "meta/3-65"
+    },
+    {
+      "string": 3,
+      "midi": 66,
+      "file": "meta/3-66"
+    },
+    {
+      "string": 3,
+      "midi": 67,
+      "file": "meta/3-67"
+    },
+    {
+      "string": 3,
+      "midi": 68,
+      "file": "meta/3-68"
+    },
+    {
+      "string": 3,
+      "midi": 69,
+      "file": "meta/3-69"
+    },
+    {
+      "string": 3,
+      "midi": 70,
+      "file": "meta/3-70"
+    },
+    {
+      "string": 3,
+      "midi": 71,
+      "file": "meta/3-71"
+    },
+    {
+      "string": 3,
+      "midi": 72,
+      "file": "meta/3-72"
+    },
+    {
+      "string": 3,
+      "midi": 73,
+      "file": "meta/3-73"
+    },
+    {
+      "string": 2,
+      "midi": 59,
+      "file": "meta/2-59"
+    },
+    {
+      "string": 2,
+      "midi": 60,
+      "file": "meta/2-60"
+    },
+    {
+      "string": 2,
+      "midi": 61,
+      "file": "meta/2-61"
+    },
+    {
+      "string": 2,
+      "midi": 62,
+      "file": "meta/2-62"
+    },
+    {
+      "string": 2,
+      "midi": 63,
+      "file": "meta/2-63"
+    },
+    {
+      "string": 2,
+      "midi": 64,
+      "file": "meta/2-64"
+    },
+    {
+      "string": 2,
+      "midi": 65,
+      "file": "meta/2-65"
+    },
+    {
+      "string": 2,
+      "midi": 66,
+      "file": "meta/2-66"
+    },
+    {
+      "string": 2,
+      "midi": 67,
+      "file": "meta/2-67"
+    },
+    {
+      "string": 2,
+      "midi": 68,
+      "file": "meta/2-68"
+    },
+    {
+      "string": 2,
+      "midi": 69,
+      "file": "meta/2-69"
+    },
+    {
+      "string": 2,
+      "midi": 70,
+      "file": "meta/2-70"
+    },
+    {
+      "string": 2,
+      "midi": 71,
+      "file": "meta/2-71"
+    },
+    {
+      "string": 2,
+      "midi": 72,
+      "file": "meta/2-72"
+    },
+    {
+      "string": 2,
+      "midi": 73,
+      "file": "meta/2-73"
+    },
+    {
+      "string": 2,
+      "midi": 74,
+      "file": "meta/2-74"
+    },
+    {
+      "string": 2,
+      "midi": 75,
+      "file": "meta/2-75"
+    },
+    {
+      "string": 2,
+      "midi": 76,
+      "file": "meta/2-76"
+    },
+    {
+      "string": 2,
+      "midi": 77,
+      "file": "meta/2-77"
+    },
+    {
+      "string": 1,
+      "midi": 64,
+      "file": "meta/1-64"
+    },
+    {
+      "string": 1,
+      "midi": 65,
+      "file": "meta/1-65"
+    },
+    {
+      "string": 1,
+      "midi": 66,
+      "file": "meta/1-66"
+    },
+    {
+      "string": 1,
+      "midi": 67,
+      "file": "meta/1-67"
+    },
+    {
+      "string": 1,
+      "midi": 68,
+      "file": "meta/1-68"
+    },
+    {
+      "string": 1,
+      "midi": 69,
+      "file": "meta/1-69"
+    },
+    {
+      "string": 1,
+      "midi": 70,
+      "file": "meta/1-70"
+    },
+    {
+      "string": 1,
+      "midi": 71,
+      "file": "meta/1-71"
+    },
+    {
+      "string": 1,
+      "midi": 72,
+      "file": "meta/1-72"
+    },
+    {
+      "string": 1,
+      "midi": 73,
+      "file": "meta/1-73"
+    },
+    {
+      "string": 1,
+      "midi": 74,
+      "file": "meta/1-74"
+    },
+    {
+      "string": 1,
+      "midi": 75,
+      "file": "meta/1-75"
+    },
+    {
+      "string": 1,
+      "midi": 76,
+      "file": "meta/1-76"
+    },
+    {
+      "string": 1,
+      "midi": 77,
+      "file": "meta/1-77"
+    },
+    {
+      "string": 1,
+      "midi": 78,
+      "file": "meta/1-78"
+    },
+    {
+      "string": 1,
+      "midi": 79,
+      "file": "meta/1-79"
+    },
+    {
+      "string": 1,
+      "midi": 80,
+      "file": "meta/1-80"
+    },
+    {
+      "string": 1,
+      "midi": 81,
+      "file": "meta/1-81"
+    },
+    {
+      "string": 1,
+      "midi": 82,
+      "file": "meta/1-82"
+    },
+    {
+      "string": 1,
+      "midi": 83,
+      "file": "meta/1-83"
+    }
+  ],
+  "freepats": [
+    {
+      "midi": 40,
+      "file": "freepats/40"
+    },
+    {
+      "midi": 41,
+      "file": "freepats/41"
+    },
+    {
+      "midi": 43,
+      "file": "freepats/43"
+    },
+    {
+      "midi": 45,
+      "file": "freepats/45"
+    },
+    {
+      "midi": 47,
+      "file": "freepats/47"
+    },
+    {
+      "midi": 48,
+      "file": "freepats/48"
+    },
+    {
+      "midi": 50,
+      "file": "freepats/50"
+    },
+    {
+      "midi": 52,
+      "file": "freepats/52"
+    },
+    {
+      "midi": 53,
+      "file": "freepats/53"
+    },
+    {
+      "midi": 54,
+      "file": "freepats/54"
+    },
+    {
+      "midi": 55,
+      "file": "freepats/55"
+    },
+    {
+      "midi": 56,
+      "file": "freepats/56"
+    },
+    {
+      "midi": 57,
+      "file": "freepats/57"
+    },
+    {
+      "midi": 58,
+      "file": "freepats/58"
+    },
+    {
+      "midi": 59,
+      "file": "freepats/59"
+    },
+    {
+      "midi": 60,
+      "file": "freepats/60"
+    },
+    {
+      "midi": 61,
+      "file": "freepats/61"
+    },
+    {
+      "midi": 62,
+      "file": "freepats/62"
+    },
+    {
+      "midi": 63,
+      "file": "freepats/63"
+    },
+    {
+      "midi": 64,
+      "file": "freepats/64"
+    },
+    {
+      "midi": 65,
+      "file": "freepats/65"
+    },
+    {
+      "midi": 66,
+      "file": "freepats/66"
+    },
+    {
+      "midi": 67,
+      "file": "freepats/67"
+    },
+    {
+      "midi": 69,
+      "file": "freepats/69"
+    },
+    {
+      "midi": 70,
+      "file": "freepats/70"
+    },
+    {
+      "midi": 71,
+      "file": "freepats/71"
+    },
+    {
+      "midi": 72,
+      "file": "freepats/72"
+    },
+    {
+      "midi": 73,
+      "file": "freepats/73"
+    },
+    {
+      "midi": 74,
+      "file": "freepats/74"
+    },
+    {
+      "midi": 75,
+      "file": "freepats/75"
+    },
+    {
+      "midi": 76,
+      "file": "freepats/76"
+    },
+    {
+      "midi": 77,
+      "file": "freepats/77"
+    },
+    {
+      "midi": 78,
+      "file": "freepats/78"
+    },
+    {
+      "midi": 79,
+      "file": "freepats/79"
+    },
+    {
+      "midi": 80,
+      "file": "freepats/80"
+    },
+    {
+      "midi": 81,
+      "file": "freepats/81"
+    },
+    {
+      "midi": 82,
+      "file": "freepats/82"
+    },
+    {
+      "midi": 83,
+      "file": "freepats/83"
+    }
+  ]
+}
