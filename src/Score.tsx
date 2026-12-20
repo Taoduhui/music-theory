@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Action } from './controls'
 import { useMusic } from './state'
-import { candidates, enharmonics, fullName, id, letterIndex, locationName, octave, pc, pitch, scale, signature, spell, type Position } from './theory'
+import { candidates, enharmonics, fullName, id, letterIndex, locationName, octave, pc, pitch, scale, signature, spell, withCSolfege, type Position } from './theory'
 
 const top = 108
 const tab = 232
@@ -21,7 +21,7 @@ function SymbolTarget({ x, y, active, name, click, children }: {
   </g>
 }
 
-export function Score({ readOnly = false }: { readOnly?: boolean }) {
+export function Score({ readOnly = false, cSolfege = false }: { readOnly?: boolean; cSolfege?: boolean }) {
   const { music, patch, play, audio, progress } = useMusic()
   const { selection, key, start, spellings, focus } = music
   const [choosing, setChoosing] = useState<string>()
@@ -95,7 +95,7 @@ export function Score({ readOnly = false }: { readOnly?: boolean }) {
             {ledgers.map(l => <path key={l} d={`M${x + offset - 12} ${l}h24`} stroke="currentColor" />)}
             {mark && <text className="glyph" x={x - 26 - lane * 14} y={y}>{mark}</text>}
             {!duplicate && <SymbolTarget x={x + offset} y={y}
-              name={`记谱音 ${fullName(pitch(p) + 12, key, spellings)}`}
+              name={`记谱音 ${cSolfege ? withCSolfege(fullName(pitch(p) + 12, key, spellings), pitch(p) + 12, key, spellings) : fullName(pitch(p) + 12, key, spellings)}`}
               active={selection.some(n => pitch(n) === pitch(p) && active(n))}
               click={readOnly ? undefined : () => locate(p, true)}>
               <ellipse rx="8" ry="5.6" transform="rotate(-18)" />
@@ -110,7 +110,7 @@ export function Score({ readOnly = false }: { readOnly?: boolean }) {
       </svg>
     </div>
     <div className="row captions">{selection.map(p => <span key={id(p)} className={active(p) ? 'highlight' : ''}>
-      {active(p) && '✓ '}记谱 {fullName(pitch(p) + 12, key, spellings)} · 实际 {fullName(pitch(p), key, spellings)}
+      {active(p) && '✓ '}记谱 {cSolfege ? withCSolfege(fullName(pitch(p) + 12, key, spellings), pitch(p) + 12, key, spellings) : fullName(pitch(p) + 12, key, spellings)} · 实际 {cSolfege ? withCSolfege(fullName(pitch(p), key, spellings), pitch(p), key, spellings) : fullName(pitch(p), key, spellings)}
     </span>)}</div>
     {current && <div className="row">
       同音弦位

@@ -35,8 +35,9 @@ it('discloses only taught tools and keeps the page usable offline', async () => 
 it('guides one step at a time, permits retry, passes at four, persists and resets', async () => {
   const page = visit('/learn/0/1')
   await screen.findByText('采样失败 · 重试')
-  fireEvent.click(screen.getByLabelText('1 弦空弦 E4'))
+  fireEvent.click(screen.getByLabelText('1 弦空弦 E4 mi'))
   expect(screen.getByText(/再试一次/)).toBeTruthy()
+  expect(screen.getByText(/1 弦空弦 是 E4 mi/)).toBeTruthy()
   expect(screen.queryByText('下一步 →')).toBeNull()
   for (let i = 0; i < 6; i++) {
     fireEvent.click(screen.getByLabelText(/^目标 /))

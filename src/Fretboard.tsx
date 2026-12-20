@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Action } from './controls'
 import { useMusic } from './state'
-import { frets, fullName, id, label, locationName, noteValue, pc, pitch, scale, strings, type Position } from './theory'
+import { cSolfege, frets, fullName, id, label, locationName, noteValue, pc, pitch, scale, strings, withCSolfege, type Position } from './theory'
 
 type BoardProps = {
   target?: Position
@@ -12,10 +12,11 @@ type BoardProps = {
   showWindow?: boolean
   chordTones?: number[]
   locked?: boolean
+  cSolfege?: boolean
 }
 const dots = [3, 5, 7, 9, 12, 15, 17, 19]
 
-export function Fretboard({ target, onPick, max = 19, showNames = true, showScale, showWindow, chordTones, locked }: BoardProps) {
+export function Fretboard({ target, onPick, max = 19, showNames = true, showScale, showWindow, chordTones, locked, cSolfege: pairC }: BoardProps) {
   const { music, audio, toggle } = useMusic()
   const { key, selection, start, spellings, displayMode, pitchSet } = music
   const tones = scale(key).map(name => pc(noteValue(name)))
@@ -28,7 +29,7 @@ export function Fretboard({ target, onPick, max = 19, showNames = true, showScal
   }, [target])
 
   return <div className="board-scroll" ref={scroll}>
-    <div className={`board ${max === 0 ? 'open-only' : ''} ${displayMode === 'interval' || chordTones ? 'long-labels' : ''}`}
+    <div className={`board ${max === 0 ? 'open-only' : ''} ${displayMode === 'interval' || chordTones ? 'long-labels' : ''} ${pairC ? 'paired' : ''}`}
       style={{ '--columns': columns.length } as CSSProperties}>
       <div className="string-row numbers">
         <span>弦</span>
@@ -48,16 +49,26 @@ export function Fretboard({ target, onPick, max = 19, showNames = true, showScal
           const tone = chordTones?.indexOf(pc(n)) ?? -1
           const within = fret >= start && fret < start + 5
           const show = showNames || active || selected || (showScale && degree >= 0) || tone >= 0
-          const text = label(n, key, onPick ? 'noteName' : displayMode, root, spellings)
+          const mode = onPick ? 'noteName' : displayMode
+          const raw = label(n, key, mode, root, spellings)
+          const pair = pairC && mode === 'noteName'
+          const named = pairC ? withCSolfege(fullName(n, key, spellings), n, key, spellings) : fullName(n, key, spellings)
           const classes = ['cell', active && 'target', playing && 'playing', focused && 'focused',
             showScale && (degree < 0 ? 'outside' : 'inside'), tone >= 0 && 'chord-tone',
             showWindow && (within ? 'within' : fret >= start + 5 && fret < start + 7 && 'extended'),
           ].filter(Boolean).join(' ')
           return <Action key={fret} className={classes} disabled={locked} selected={selected}
-            label={`${active ? '目标 ' : ''}${locationName(p)} ${fullName(n, key, spellings)}`}
+            label={`${active ? '目标 ' : ''}${locationName(p)} ${named}`}
             onClick={() => (onPick ?? toggle)(p)}>
-            <span data-degree={showScale ? degree + 1 : undefined}>
-              {active && !selected && '◎'}{selected && <i>✓</i>}{show && text}
+            <span data-degree={showScale ? degree + 1 : undefined} className={pair && show ? 'paired' : undefined}>
+              {selected && <i>✓</i>}
+              {show && (pair
+                ? <>
+                  {active && !selected && <span className="mark">◎</span>}
+                  <span className="names"><b>{raw}</b><em>{cSolfege(n, key, spellings)}</em></span>
+                </>
+                : <>{active && !selected && '◎'}{raw}</>)}
+              {!show && active && !selected && '◎'}
               {tone >= 0 && <sup>{tone * 2 + 1}</sup>}
             </span>
           </Action>
@@ -67,11 +78,13 @@ export function Fretboard({ target, onPick, max = 19, showNames = true, showScal
   </div>
 }
 
-export function Selection() {
+export function Selection({ cSolfege: pairC }: { cSolfege?: boolean }) {
   const { music, audio } = useMusic()
   return <div className="selection" aria-live="polite">
-    {music.selection.length > 0 && <span>已选　{music.selection.map(p =>
-      `${locationName(p)} · ${fullName(pitch(p), music.key, music.spellings)}`).join('　/　')}</span>}
+    {music.selection.length > 0 && <span>已选　{music.selection.map(p => {
+      const name = fullName(pitch(p), music.key, music.spellings)
+      return `${locationName(p)} · ${pairC ? withCSolfege(name, pitch(p), music.key, music.spellings) : name}`
+    }).join('　/　')}</span>}
     {audio.message && <span className={audio.sampleStatus === 'error' ? 'wrong' : ''}>{audio.message}</span>}
   </div>
 }

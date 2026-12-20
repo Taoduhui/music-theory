@@ -6,7 +6,7 @@ import { Fretboard, Selection } from './Fretboard'
 import { Unavailable } from './Lab'
 import { Score } from './Score'
 import { useMusic } from './state'
-import { fullName, id, keyName, keys, locationName, pitch, type DisplayMode, type Position } from './theory'
+import { fullName, id, keyName, keys, locationName, pitch, withCSolfege, type DisplayMode, type Position } from './theory'
 
 export function LessonPage() {
   const { moduleId, lessonId } = useParams()
@@ -65,22 +65,22 @@ function Guide({ lesson, content }: { lesson: Lesson; content: Course }) {
         <p>点选本课范围内的弦位试听，再点一次取消。</p>
         {Object.keys(displayOptions).length > 1 && <Choices<DisplayMode> label="显示" options={displayOptions}
           value={music.displayMode} change={displayMode => patch({ displayMode })} />}
-        {staff && <Score readOnly />}
-        <Fretboard max={max} />
-        <Selection />
+        {staff && <Score readOnly cSolfege />}
+        <Fretboard max={max} cSolfege />
+        <Selection cSolfege />
         <Action className="primary" onClick={advance}>开始即时小测 →</Action>
       </> : <>
       <div className="rule-heading"><h2>指板带练</h2><span>第 {stepIndex + 1} / {content.steps.length} 步</span></div>
       <p className="instruction">{step.hint} {step.key && <small>当前：{keyName(step.key)}</small>}</p>
       <div className={max === 0 ? 'open-guide' : ''}>
-        <Fretboard max={max} target={step.target} onPick={pick} showNames={false} />
-        {staff && <Score readOnly />}
+        <Fretboard max={max} target={step.target} onPick={pick} showNames={false} cSolfege />
+        {staff && <Score readOnly cSolfege />}
         <div className="response" aria-live="polite">
           {!result ? <p>◎ 标记本步目标，点选后核对音高。</p> : <>
             <p className={correct ? 'right' : 'wrong'}>{correct ? '✓ 正确' : '再试一次'}　
-              {locationName(result)} 是 {fullName(pitch(result), music.key)}。
-              {!correct && `请点${locationName(step.target)}，目标音是 ${fullName(pitch(step.target), music.key)}。`}</p>
-            <Selection />
+              {locationName(result)} 是 {withCSolfege(fullName(pitch(result), music.key), pitch(result), music.key)}。
+              {!correct && `请点${locationName(step.target)}，目标音是 ${withCSolfege(fullName(pitch(step.target), music.key), pitch(step.target), music.key)}。`}</p>
+            <Selection cSolfege />
             {correct && <div className="row">
               <Action className="primary" onClick={advance}>{last ? '开始即时小测' : '下一步'} →</Action>
               {last && <Action onClick={() => setReviewing(true)}>课内复习</Action>}
@@ -135,8 +135,8 @@ function Quiz({ lesson, content }: { lesson: Lesson; content: Course }) {
     </div>
     {choice && <div aria-live="polite">
       <p className={correct ? 'right' : 'wrong'}>{correct ? '✓ 正确。' : `答错了。你选了 ${choice}，应选 ${q.answer}。`}{q.why}</p>
-      {!correct && q.note && <><Fretboard locked max={q.note.fret || 0} target={q.note} showNames={false} />
-        <p>正确位置：{locationName(q.note)} · {fullName(pitch(q.note), music.key)}</p></>}
+      {!correct && q.note && <><Fretboard locked max={q.note.fret || 0} target={q.note} showNames={false} cSolfege />
+        <p>正确位置：{locationName(q.note)} · {withCSolfege(fullName(pitch(q.note), music.key), pitch(q.note), music.key)}</p></>}
       {done ? <>
         <h2>本次答对 {score} / 5 题 · {score >= 4 ? '已通过' : '未通过'}</h2>
         <div className="row">

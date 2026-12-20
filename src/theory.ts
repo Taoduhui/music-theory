@@ -60,6 +60,19 @@ export function fullName(midi: number, key: Key, overrides?: Spellings) {
   return name + octave(midi, name)
 }
 
+const cSyllables = ['do', 're', 'mi', 'fa', 'sol', 'la', 'si']
+export function cSolfege(midi: number, key: Key, overrides?: Spellings) {
+  const name = spell(midi, key, overrides)
+  return name.slice(1) + cSyllables[letterIndex(name)]
+}
+export function withCSolfege(text: string, midi: number, key: Key, overrides?: Spellings) {
+  return `${text} ${cSolfege(midi, key, overrides)}`
+}
+export function sung(name: string) {
+  const spelled = name.replace(/-?\d+$/, '')
+  return `${name} ${spelled.slice(1)}${cSyllables[letterIndex(spelled)]}`
+}
+
 export function interval(semitones: number) {
   const n = Math.abs(semitones)
   const simple = ['纯一', '小二', '大二', '小三', '大三', '纯四', '增四', '纯五', '小六', '大六', '小七', '大七']

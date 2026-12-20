@@ -22,7 +22,7 @@ export function App() {
   const { progress, storageError } = useMusic()
   const lab = (pathname === '/lab/fretboard' && progress.guided.includes('0.1'))
     || (pathname === '/lab/staff' && progress.guided.includes('0.4'))
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  useEffect(() => { document.querySelector('main')!.scrollTop = 0 }, [pathname])
   return <>
     <header>
       <Link to="/" className="brand"><span className="seal" aria-hidden="true" />弦上乐理</Link>

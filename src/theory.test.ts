@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { sequence, sources } from './audio'
 import { courses, drawQuiz, resumeLesson } from './courses'
 import {
-  arrange, candidates, chord, diatonicChords, frets, fullName, keys, label, noteValue,
-  openStrings, pc, pitch, scale, signature, spell, strings,
+  arrange, candidates, chord, cSolfege, diatonicChords, frets, fullName, keys, label, noteValue,
+  openStrings, pc, pitch, scale, signature, spell, strings, sung, withCSolfege,
 } from './theory'
 
 const [C, Am, G] = keys
@@ -32,6 +32,13 @@ describe('调性与指板', () => {
     expect(label(61, C, 'degree', 40)).toBe('♯1')
     expect(label(67, C, 'interval', 60)).toBe('纯五')
     expect(label(66, G, 'noteName', 60, { 6: 'G♭' })).toBe('G♭')
+    expect(openStrings.map(n => cSolfege(pitch(n), C))).toEqual(['mi', 'la', 're', 'sol', 'si', 'mi'])
+    expect(cSolfege(66, G)).toBe('♯fa')
+    expect(cSolfege(66, G, { 6: 'G♭' })).toBe('♭sol')
+    expect(withCSolfege(fullName(64, C), 64, C)).toBe('E4 mi')
+    expect(sung('E2')).toBe('E2 mi')
+    expect(sung('F♯')).toBe('F♯ ♯fa')
+    expect(sung('G♭4')).toBe('G♭4 ♭sol')
     expect(chord(60, 'dominant7')).toEqual([60, 64, 67, 70])
     expect(diatonicChords(C).map(c => c.roman)).toEqual(['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'])
   })
