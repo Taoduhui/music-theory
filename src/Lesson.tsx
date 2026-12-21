@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Action, Choices, taughtModes } from './controls'
 import { available, catalog, courses, drawQuiz, labs, modules, stepMarks, stepMatches, type Course, type Lesson, type Step } from './courses'
+import { Analysis } from './Analysis'
 import { Fretboard, Selection } from './Fretboard'
 import { Unavailable } from './Lab'
 import { Score } from './Score'
@@ -16,13 +17,13 @@ export function LessonPage() {
   return <Guide lesson={lesson} content={content} key={lesson.id} />
 }
 
-function pairC(lesson: Lesson, content: Course) {
-  return content.cSolfege ?? lesson.module === 0
+function pairC(content: Course) {
+  return content.cSolfege ?? false
 }
 
-function shown(midi: number, key: Key, lesson: Lesson, content: Course) {
+function shown(midi: number, key: Key, content: Course) {
   const name = fullName(midi, key)
-  return pairC(lesson, content) ? withCSolfege(name, midi, key) : name
+  return pairC(content) ? withCSolfege(name, midi, key) : name
 }
 
 function Guide({ lesson, content }: { lesson: Lesson; content: Course }) {
@@ -37,9 +38,9 @@ function Guide({ lesson, content }: { lesson: Lesson; content: Course }) {
   const done = last && correct
   const staff = content.staff ?? content.lab === 'staff'
   const displayOptions = taughtModes(progress.guided)
-  const max = content.max ?? (lesson.id === '0.1' || (staff && lesson.module === 0) ? 0 : 12)
+  const max = content.max ?? (lesson.id === '1.1' ? 0 : 12)
   const names = content.showNames ?? false
-  const spellC = pairC(lesson, content)
+  const spellC = pairC(content)
   const lab = <Link to={`/lab/${content.lab}`}>在实验室中打开 · {labs[content.lab]} →</Link>
   const marks = correct ? stepMarks(step, music.key, max) : step.keep
   useEffect(() => {
@@ -92,7 +93,7 @@ function Guide({ lesson, content }: { lesson: Lesson; content: Course }) {
           {!result ? <p>◎ 标记本步建议位置，点选后核对。{step.keep?.length ? '根音保持选中。' : ''}</p> : <>
             <p className={correct ? 'right' : 'wrong'}>{correct ? '✓ 正确' : '再试一次'}　
               {describe(step, result, music.key, lesson, content)}
-              {!correct && ` ${need(step, music.key, lesson, content)}`}</p>
+              {!correct && ` ${need(step, music.key, content)}`}</p>
             {correct && marks && marks.length > 1 && <p>同关系位置：{marks.map(locationName).join('、')}。</p>}
             <Selection cSolfege={spellC} />
             {correct && <div className="row">
@@ -104,33 +105,35 @@ function Guide({ lesson, content }: { lesson: Lesson; content: Course }) {
       </div>
       </>}
       {done && <p>{lab}</p>}
+      {lesson.module >= 1 && <Analysis stage={lesson.module} />}
     </> : <>
       <Quiz lesson={lesson} content={content} />
       <div className="rule-heading"><h2>课后探索</h2></div>
       {lab}
+      {lesson.module >= 1 && <Analysis stage={lesson.module} />}
     </>}
   </>
 }
 
 function describe(step: Step, result: Position, key: Key, lesson: Lesson, content: Course) {
   const root = step.keep?.[0]
-  const here = `${locationName(result)} 是 ${shown(pitch(result), key, lesson, content)}`
+  const here = `${locationName(result)} 是 ${shown(pitch(result), key, content)}`
   if (!root) return `${here}。`
   const gap = Math.abs(pitch(result) - pitch(root))
   const kind = gap === 1 ? '半音' : gap === 2 ? '全音' : `${gap} 个半音`
-  if (step.interval) return `${here}。与根音 ${shown(pitch(root), key, lesson, content)} 相差 ${gap} 个半音，本步按半音数对应 ${intervalTitle(step.interval)}。`
-  if (lesson.module >= 1 && !step.semitones && step.keep) {
-    return `${here}。与根音 ${shown(pitch(root), key, lesson, content)} 相差 ${gap} 个半音，按拼写是 ${intervalTitle(namedInterval(pitch(root), pitch(result), key))}。`
+  if (step.interval) return `${here}。与根音 ${shown(pitch(root), key, content)} 相差 ${gap} 个半音，本步按半音数对应 ${intervalTitle(step.interval)}。`
+  if (lesson.id === '0.3' || lesson.id === '0.4' || (!step.semitones && step.keep && lesson.module >= 1)) {
+    return `${here}。与根音 ${shown(pitch(root), key, content)} 相差 ${gap} 个半音，按拼写是 ${intervalTitle(namedInterval(pitch(root), pitch(result), key))}。`
   }
-  return `${here}。与根音 ${shown(pitch(root), key, lesson, content)} 相差 ${gap} 个半音，构成${kind}。`
+  return `${here}。与根音 ${shown(pitch(root), key, content)} 相差 ${gap} 个半音，构成${kind}。`
 }
 
-function need(step: Step, key: Key, lesson: Lesson, content: Course) {
+function need(step: Step, key: Key, content: Course) {
   if (step.semitones === 1) return '本步要找半音，也就是相差 1 品或对应的相邻弦位置。'
   if (step.semitones === 2) return '本步要找全音，也就是相差 2 个半音。'
   if (step.semitones === 0) return '本步要找与根音相同音高的另一个位置。'
   if (step.interval) return `本步要找 ${intervalTitle(step.interval)}。`
-  return `请点${locationName(step.target)}，目标音是 ${shown(pitch(step.target), key, lesson, content)}。`
+  return `请点${locationName(step.target)}，目标音是 ${shown(pitch(step.target), key, content)}。`
 }
 
 function Quiz({ lesson, content }: { lesson: Lesson; content: Course }) {
@@ -141,9 +144,9 @@ function Quiz({ lesson, content }: { lesson: Lesson; content: Course }) {
   const [choice, setChoice] = useState('')
   const q = questions[index]
   const done = choice && index === 4
-  const next = catalog.find(l => l.id !== lesson.id && !progress.completed.includes(l.id) && available(l, progress.completed))
+  const next = catalog.find(l => l.id !== lesson.id && !progress.completed.includes(l.id) && available(l, progress.completed, progress.diagnosed))
   const correct = choice === q.answer
-  const spellC = pairC(lesson, content)
+  const spellC = pairC(content)
   const max = content.max ?? 12
   useEffect(() => {
     if (!q.notes) return
@@ -185,9 +188,9 @@ function Quiz({ lesson, content }: { lesson: Lesson; content: Course }) {
     {choice && <div aria-live="polite">
       <p className={correct ? 'right' : 'wrong'}>{correct ? '✓ 正确。' : `答错了。你选了 ${choice}，应选 ${q.answer}。`}{q.why}</p>
       {!correct && q.notes && <><Fretboard locked max={Math.max(max, ...q.notes.map(n => n.fret))} target={q.note} marks={q.notes} showNames cSolfege={spellC} />
-        <p>正确位置：{q.notes.map(p => `${locationName(p)} · ${shown(pitch(p), music.key, lesson, content)}`).join('　/　')}</p></>}
+        <p>正确位置：{q.notes.map(p => `${locationName(p)} · ${shown(pitch(p), music.key, content)}`).join('　/　')}</p></>}
       {!correct && !q.notes && q.note && <><Fretboard locked max={q.note.fret || 0} target={q.note} showNames={false} cSolfege={spellC} />
-        <p>正确位置：{locationName(q.note)} · {shown(pitch(q.note), music.key, lesson, content)}</p></>}
+        <p>正确位置：{locationName(q.note)} · {shown(pitch(q.note), music.key, content)}</p></>}
       {done ? <>
         <h2>本次答对 {score} / 5 题 · {score >= 4 ? '已通过' : '未通过'}</h2>
         <div className="row">

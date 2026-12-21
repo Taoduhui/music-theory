@@ -13,6 +13,21 @@ type Progress = {
   practice: Record<string, { attempts: number; correct: number; recentErrors: string[] }>
   lastPath: string
   lastLesson: string
+  diagnosed: boolean
+  catalogVersion: number
+}
+const catalogVersion = 2
+const migratedIds: Record<string, string> = {
+  '0.1': '1.1', '0.2': '1.2', '0.3': '0.1', '0.4': '1.3',
+  '1.1': '0.2', '1.2': '0.3', '1.3': '0.4',
+}
+const migratedPaths: Record<string, string> = {
+  '/learn/0/1': '/learn/1/1', '/learn/0/2': '/learn/1/2', '/learn/0/3': '/learn/0/1',
+  '/learn/0/4': '/learn/1/3', '/learn/1/1': '/learn/0/2', '/learn/1/2': '/learn/0/3',
+  '/learn/1/3': '/learn/0/4',
+}
+function migrateIds(ids: string[]) {
+  return [...new Set(ids.map(id => migratedIds[id] ?? id))]
 }
 type Music = Preferences & {
   selection: Position[]
@@ -32,7 +47,7 @@ function initialMusic(): Music {
   }
 }
 function initialProgress(): Progress {
-  return { completed: [], guided: [], scores: {}, practice: {}, lastLesson: '', lastPath: '' }
+  return { completed: [], guided: [], scores: {}, practice: {}, lastLesson: '', lastPath: '', diagnosed: false, catalogVersion }
 }
 
 function restore() {
@@ -43,15 +58,21 @@ function restore() {
     music.key = keys.find(k => k.tonic === data.key?.tonic && k.mode === data.key?.mode) ?? music.key
     if (Object.hasOwn(modes, data.displayMode)) music.displayMode = data.displayMode
     if (typeof data.volume === 'number' && data.volume >= 0 && data.volume <= 1) music.volume = data.volume
+    const legacy = data.catalogVersion !== catalogVersion
     for (const field of ['completed', 'guided'] as const) {
-      if (Array.isArray(data[field])) progress[field] = data[field]
+      if (Array.isArray(data[field])) progress[field] = legacy ? migrateIds(data[field]) : data[field]
     }
-    for (const field of ['scores', 'practice'] as const) {
-      if (data[field] && typeof data[field] === 'object') progress[field] = data[field]
+    if (data.scores && typeof data.scores === 'object') {
+      progress.scores = legacy
+        ? Object.fromEntries(Object.entries(data.scores as Record<string, number>).map(([id, score]) => [migratedIds[id] ?? id, score]))
+        : data.scores
     }
+    if (data.practice && typeof data.practice === 'object') progress.practice = data.practice
     for (const field of ['lastPath', 'lastLesson'] as const) {
-      if (typeof data[field] === 'string') progress[field] = data[field]
+      if (typeof data[field] === 'string') progress[field] = legacy ? migratedPaths[data[field]] ?? data[field] : data[field]
     }
+    if (typeof data.diagnosed === 'boolean') progress.diagnosed = data.diagnosed
+    progress.catalogVersion = catalogVersion
   } catch {
     // A damaged or inaccessible local record must not prevent reading the lessons.
   }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { sequence, sources } from './audio'
-import { courses, drawQuiz, resumeLesson } from './courses'
+import { catalog, courses, drawQuiz, modules, resumeLesson } from './courses'
+import { diagnoseBank } from './diagnosis'
+import { pieces } from './repertoire'
 import {
   arrange, candidates, chord, consonance, cSolfege, diatonicChords, frets, fullName, invertName, keys, label,
   namedInterval, noteValue, openStrings, pc, pitch, places, scale, signature, spell, strings, sung, withCSolfege,
@@ -82,6 +84,23 @@ describe('采样映射与播放顺序', () => {
 })
 
 describe('课程路径', () => {
+  it('lists eleven stages with goals, practice and pass criteria', () => {
+    expect(modules).toHaveLength(11)
+    expect(modules.map(stage => stage.title)).toEqual([
+      '基础乐理与和弦知识', '吉他指板上的和弦体系', '调内和弦与和弦级数', '基础声部进行',
+      '和声功能与和弦进行', '和弦转位与低音进行', '七和弦与不协和音处理', '旋律与和声的结合',
+      '半音化和声', '转调与大型音乐结构', '综合应用',
+    ])
+    for (const stage of modules) {
+      expect(stage.chain.length).toBeGreaterThan(0)
+      expect(stage.goal.length).toBeGreaterThan(0)
+      expect(stage.practice.length).toBeGreaterThan(0)
+      expect(stage.pass.length).toBeGreaterThan(0)
+      expect(stage.lessons.length).toBeGreaterThan(0)
+    }
+    expect(catalog[0]).toMatchObject({ id: '0.1', path: '/learn/0/1' })
+    expect(catalog.find(lesson => lesson.id === '1.1')?.title).toBe('定弦与空弦')
+  })
   it('draws five distinct answerable questions per open lesson', () => {
     for (const course of Object.values(courses)) {
       const questions = drawQuiz(course!.questions)
@@ -95,5 +114,19 @@ describe('课程路径', () => {
     expect(resumeLesson('/learn/0/4', [])?.id).toBe('0.4')
     expect(resumeLesson('/learn/0/4', ['0.4'])?.id).toBe('0.1')
     expect(resumeLesson('/learn/0/4', ['0.1', '0.2', '0.3', '0.4'])?.id).toBe('1.1')
+  })
+  it('covers the five diagnosis skills and a stage 1 analysis piece', () => {
+    expect(new Set(diagnoseBank.map(item => item.skill))).toEqual(
+      new Set(['音程', '和弦拼写', '七和弦', '转位', '调内和弦']),
+    )
+    expect(diagnoseBank.length).toBeGreaterThanOrEqual(5)
+    expect(pieces[0]?.title).toMatch(/Carcassi/)
+    expect(pieces[0]?.measures.length).toBeGreaterThanOrEqual(4)
+    expect(pieces[0]?.analysis[1]?.length).toBeGreaterThan(0)
+  })
+  it('opens stage 1 after stage 0 lessons or a passed diagnosis', () => {
+    expect(resumeLesson('', ['0.1', '0.2', '0.3', '0.4'])?.id).toBe('1.1')
+    expect(resumeLesson('', [], true)?.id).toBe('0.1')
+    expect(resumeLesson('/learn/1/1', [], true)?.id).toBe('1.1')
   })
 })

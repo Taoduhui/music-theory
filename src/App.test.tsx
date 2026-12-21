@@ -25,15 +25,16 @@ afterEach(() => {
 it('discloses only taught tools and keeps the page usable offline', async () => {
   const { container } = visit('/lab/staff')
   expect(await screen.findByText('采样失败 · 重试')).toBeTruthy()
-  expect(screen.getByText(/请先在 0.4/)).toBeTruthy()
+  expect(screen.getByText(/请先在 1.3/)).toBeTruthy()
   expect(container.querySelector('button,input,select,textarea,.board')).toBeNull()
-  click(/前往 0.4/)
+  click(/前往 1.3/)
   expect(screen.getByText('五线谱、六线谱与移调记谱')).toBeTruthy()
   expect(container.querySelector('.score')).toBeTruthy()
 })
 
 it('guides one step at a time, permits retry, passes at four, persists and resets', async () => {
-  const page = visit('/learn/0/1')
+  localStorage.setItem(storageKey, JSON.stringify({ diagnosed: true, catalogVersion: 2 }))
+  const page = visit('/learn/1/1')
   await screen.findByText('采样失败 · 重试')
   fireEvent.click(screen.getByLabelText('1 弦空弦 E4 mi'))
   expect(screen.getByText(/再试一次/)).toBeTruthy()
@@ -43,28 +44,28 @@ it('guides one step at a time, permits retry, passes at four, persists and reset
     fireEvent.click(screen.getByLabelText(/^目标 /))
     click(i === 5 ? '开始即时小测 →' : '下一步 →')
   }
-  expect(progress().guided).toEqual(['0.1'])
+  expect(progress().guided).toEqual(['1.1'])
   for (const target of [3, 4]) {
     for (let i = 0; i < 5; i++) {
-      const question = courses['0.1']!.questions.find(q => screen.queryByText(q.prompt))!
+      const question = courses['1.1']!.questions.find(q => screen.queryByText(q.prompt))!
       const answer = i < target ? question.answer : question.options.find(o => o !== question.answer)!
       click(answer)
       if (i !== 4) click('下一题 →')
     }
-    expect(progress().scores['0.1']).toBe(target)
+    expect(progress().scores['1.1']).toBe(target)
     if (target === 3) {
       expect(progress().completed).toEqual([])
       click('重新测验')
     }
   }
-  expect(progress().completed).toEqual(['0.1'])
+  expect(progress().completed).toEqual(['1.1'])
   click(/在实验室中打开/)
   expect(screen.getByText('指板探索')).toBeTruthy()
   expect(progress().lastPath).toBe('/lab/fretboard')
-  expect(progress().lastLesson).toBe('/learn/0/1')
+  expect(progress().lastLesson).toBe('/learn/1/1')
   page.unmount()
   visit('/')
-  expect(screen.getByText(/继续学习/).getAttribute('href')).toBe('/learn/0/2')
+  expect(screen.getByText(/继续学习/).getAttribute('href')).toBe('/learn/0/1')
   click('关于与术语')
   click('重置本地进度')
   expect(progress().completed).toEqual([])
@@ -72,7 +73,7 @@ it('guides one step at a time, permits retry, passes at four, persists and reset
 })
 
 it('teaches semitones and whole tones on one string and adjacent strings', async () => {
-  visit('/learn/1/1')
+  visit('/learn/0/2')
   await screen.findByText('采样失败 · 重试')
   expect(screen.getByText('半音、全音与变化音')).toBeTruthy()
   fireEvent.click(screen.getByLabelText('目标 2 弦 1 品 C4'))
@@ -82,8 +83,29 @@ it('teaches semitones and whole tones on one string and adjacent strings', async
   expect(screen.getByText(/相差 1 个半音/)).toBeTruthy()
 })
 
+it('shows eleven stages, diagnosis and stage analysis', async () => {
+  visit('/')
+  await screen.findByText('采样失败 · 重试')
+  expect(screen.getByText('十一个阶段')).toBeTruthy()
+  expect(screen.getByText('基础乐理与和弦知识')).toBeTruthy()
+  expect(screen.getByText('综合应用')).toBeTruthy()
+  expect(screen.queryByText(/音程 → 音阶/)).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: /阶段 0 基础诊断/ }))
+  expect(screen.getByText('阶段 0 基础诊断')).toBeTruthy()
+  expect(screen.getByText(/C 到降 E 构成什么音程/)).toBeTruthy()
+  cleanup()
+  visit('/learn/1')
+  expect(screen.getAllByText(/尚未开放/).length).toBeGreaterThan(0)
+  cleanup()
+  localStorage.setItem(storageKey, JSON.stringify({ diagnosed: true, catalogVersion: 2 }))
+  visit('/learn/1/1')
+  await screen.findByText('采样失败 · 重试')
+  expect(screen.getByText('Carcassi Op.60 No.1')).toBeTruthy()
+  expect(screen.getByText(/调性与所用和弦音/)).toBeTruthy()
+})
+
 it('synchronizes all 120 positions, score, tablature and spelling', async () => {
-  localStorage.setItem(storageKey, JSON.stringify({ guided: ['0.1', '0.2', '0.3', '0.4'] }))
+  localStorage.setItem(storageKey, JSON.stringify({ guided: ['1.1', '1.2', '0.1', '1.3'], catalogVersion: 2 }))
   const { container } = visit('/lab/staff')
   await screen.findByText('采样失败 · 重试')
   expect(container.querySelectorAll('.cell')).toHaveLength(120)

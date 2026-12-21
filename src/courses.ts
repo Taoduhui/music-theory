@@ -11,14 +11,94 @@ export const practices = {
   'find-note': '找音', ear: '听音', spell: '构唱与拼写', realize: '和声实现',
 }
 export const modules = [
-  { title: '定向', lessons: ['定弦与空弦', '品位、半音与把位', '同音异名与等音', '五线谱、六线谱与移调记谱'] },
-  { title: '乐理基础', lessons: ['半音、全音与变化音', '音程性质', '音程转位与协和性'] },
-  { title: '调与音阶', lessons: ['大调与可移动音阶型', '调号与五度圈', '三种小调', '教会调式入门'] },
-  { title: '和弦', lessons: ['三和弦性质', '转位与低音', '重复、省略与吉他排列', '常用古典吉他和弦型的推导'] },
-  { title: '和声功能', lessons: ['调内三和弦与罗马数字', '主、下属、属功能', '终止式与乐句', 'I-IV-V-I 的声部进行'] },
-  { title: '吉他和声实践', lessons: ['三度与六度音阶', '低音加内声部', '数字低音：两声部到四声部', '简单旋律和声化'] },
-  { title: '进阶和声', lessons: ['属七与导七', '副属与离调', '那不勒斯六和弦与增六和弦', '近关系转调'] },
-  { title: '曲目分析', lessons: ['教学曲片段：大调终止式', '教学曲片段：小调与关系调', '教学曲片段：模进与副属'] },
+  {
+    title: '基础乐理与和弦知识',
+    chain: '音程 → 音阶 → 和弦构成 → 和弦性质 → 转位',
+    goal: '能够从音符出发构建和弦，而不是只记住吉他和弦指型。',
+    practice: '以 C、G、D、A、F 写出音阶、调内三和弦与常见七和弦，拆分组成音，并在指板上分解弹奏。',
+    pass: '给出一个音名和和弦性质，不依赖现成和弦表，也能写出正确的和弦组成音。',
+    lessons: ['音名、升降号与等音', '半音、全音与变化音', '音程性质', '音程转位与协和性', '大小调、调号与音阶级数', '节奏与记谱', '三和弦构成与转位', '常见七和弦'],
+  },
+  {
+    title: '吉他指板上的和弦体系',
+    chain: '音名定位 → 音程定位 → 和弦音定位 → 和弦排列',
+    goal: '从记忆和弦指型，过渡到理解和弦在指板上的音高结构。',
+    practice: '以 C、G、D、A 大三和弦找出三种转位，标出根音、三音、五音，并比较不同把位的转换。',
+    pass: '能够根据和弦组成音自主寻找吉他指法，而不是只知道几个固定开放和弦或封闭和弦。',
+    lessons: ['定弦与空弦', '品位、半音与把位', '五线谱、六线谱与移调记谱', '三和弦的指板构造', '和弦排列与实际演奏'],
+  },
+  {
+    title: '调内和弦与和弦级数',
+    chain: '调性 → 自然和弦 → 罗马数字 → 大小调和弦体系',
+    goal: '理解一个调中为什么会出现这七个基本三和弦，以及它们之间有什么关系。',
+    practice: '选择 C、G、D、A、F，写出七个三和弦并标注罗马数字，再把同一级数进行移调演奏。',
+    pass: '任意给出一个大小调，都能够构建其基本调内三和弦，并准确使用罗马数字表达。',
+    lessons: ['从音阶构建调内三和弦', '平行调与关系调', '罗马数字与和弦名称、级数、功能'],
+  },
+  {
+    title: '基础声部进行',
+    chain: '声部概念 → 声部运动 → 和弦连接 → 四部和声',
+    goal: '理解和弦不仅是多个音同时发声的集合，还是多个独立声部在时间上的运动。',
+    practice: '为 C–F–G–C 与 Am–Dm–E7–Am 写出四部和声，在吉他上找出可演奏排列，并分声部练习。',
+    pass: '能够解释一组和弦为什么这样连接，并能在吉他上找到相对合理、可演奏的声部排列。',
+    lessons: ['低音、内声部与旋律声部', '四种声部运动', '四部和声基本规则', '从 I–IV–V–I 开始的和弦连接'],
+  },
+  {
+    title: '和声功能与和弦进行',
+    chain: '主功能 → 下属功能 → 属功能 → 终止式',
+    goal: '解释这些和弦为什么会按照某种顺序出现。',
+    practice: '分析一首已会弹的古典吉他短曲，并写一段八小节 C 大调短乐句后在吉他上编配演奏。',
+    pass: '不仅能说出某个和弦是 V 级，还能解释它为什么出现在这个位置，以及它下一步通常倾向于怎样解决。',
+    lessons: ['主、下属、属三种功能', '和弦进行的基本逻辑', '终止式与乐句收束'],
+  },
+  {
+    title: '和弦转位与低音进行',
+    chain: '第一、第二转位 → 低音线条 → 数字低音 → 六四和弦',
+    goal: '从只关注和弦是什么，转向关注和弦的低音如何构成音乐线条。',
+    practice: '为低音 C–B–A–G–F–E–D–G–C 选择和弦，比较原位与转位，并让低音与上方声部相对独立。',
+    pass: '能够根据低音线条推断和声，并在吉他上实现低音与上方声部相对独立的演奏。',
+    lessons: ['三和弦转位与数字低音记号', '终止、经过与踏板四六和弦', '低音进行', '数字低音的阅读与实现'],
+  },
+  {
+    title: '七和弦与不协和音处理',
+    chain: '七和弦构成 → 七和弦转位 → 不协和音解决',
+    goal: '理解七和弦的功能，掌握不协和音的倾向与解决。',
+    practice: '演奏 Dm7–G7–C 与 Bm7♭5–E7–Am，先听三音与七音的移动，再扩展为完整排列与分解。',
+    pass: '能够解释七和弦的不稳定性来自哪里，并能在吉他上演奏出有明确解决方向的声部进行。',
+    lessons: ['调内七和弦', '属七和弦的倾向与解决', '导七、ii7 与其他七和弦'],
+  },
+  {
+    title: '旋律与和声的结合',
+    chain: '非和弦音 → 装饰性旋律 → 对位 → 多声部组织',
+    goal: '理解旋律音不一定属于当前和弦，以及多个声部如何在和声框架下独立发展。',
+    practice: '拆出低音与主旋律，标注和弦音与非和弦音，并尝试为一段简单低音写出独立旋律。',
+    pass: '能够把一段吉他音乐拆成独立声部，识别非和弦音，并解释这些音如何在旋律与和声之间发挥作用。',
+    lessons: ['和弦音与非和弦音', '旋律与和弦的关系', '二声部对位基础'],
+  },
+  {
+    title: '半音化和声',
+    chain: '副属和弦 → 离调 → 借用和弦 → 那不勒斯和弦 → 增六和弦',
+    goal: '理解古典音乐为什么会使用调外音，以及这些变化如何强化调性和表达音乐情绪。',
+    practice: '以 C 大调 I–IV–V–I 为底，分别加入 V/V、借用和弦、那不勒斯六和弦与增六和弦，并比较色彩。',
+    pass: '在乐谱中看到调外音或特殊和弦时，能够区分副属、借用和弦、转调以及其他半音化和声。',
+    lessons: ['副属和弦与离调', '平行大小调的借用和弦', '那不勒斯六和弦', '意大利、法国与德国增六和弦'],
+  },
+  {
+    title: '转调与大型音乐结构',
+    chain: '近关系调 → 转调 → 乐句 → 乐段 → 曲式与整体调性布局',
+    goal: '理解作曲家如何通过和声组织一个乐句、乐段乃至整首作品。',
+    practice: '选择一首有明确调性变化的古典吉他作品，标出主调、离调位置、终止式，并绘制调性结构图。',
+    pass: '不仅可以解释某个小节的和弦，还能够解释这段音乐为什么在这里转调、为什么在这里形成终止，以及和声如何支持整体曲式。',
+    lessons: ['转调及其与离调的区别', '和声模进', '乐句、乐段与曲式'],
+  },
+  {
+    title: '综合应用',
+    chain: '作品分析 → 旋律配和声 → 吉他编配 → 独立完成分析',
+    goal: '把前面各阶段的能力合在一起，独立完成分析、配和声与吉他编配。',
+    practice: '完整分析一首古典吉他作品，为一段旋律配和声，并把同一组和声编成不同的吉他织体。',
+    pass: '独立分析一首中等难度的古典吉他作品，并能够给一段简单的旋律进行有逻辑的和声编配。',
+    lessons: ['完整作品和声分析', '旋律配和声', '古典吉他上的重新编配'],
+  },
 ]
 export const catalog = modules.flatMap((module, index) => module.lessons.map((title, i) => ({
   title, module: index, id: `${index}.${i + 1}`, path: `/learn/${index}/${i + 1}`,
@@ -70,7 +150,7 @@ const spellingPairs = [
 
 // Content is independent of the page shell. Missing lessons remain visible in the catalog.
 export const courses: Partial<Record<string, Course>> = {
-  '0.1': {
+  '1.1': {
     goal: '按六弦到一弦的顺序，找到六根空弦并说出它们的音名和音高。',
     text: '左手不按品，直接拨响的弦叫空弦。最粗的六弦在图的最下方，最细的一弦在最上方。由下向上依次是 E2、A2、D3、G3、B3、E4。字母是音名，数字区分不同的八度；两根 E 弦相隔两个八度。C 大调唱名把 C、D、E、F、G、A、B 依次唱作 do、re、mi、fa、sol、la、si，因此六根空弦对应 mi、la、re、sol、si、mi。',
     steps: openStrings.map((target, i) => ({
@@ -81,8 +161,10 @@ export const courses: Partial<Record<string, Course>> = {
       options: openSung, why: `从最粗的六弦向上数，第 ${i + 1} 根是 ${openSung[i]}。`, note,
     })),
     lab: 'fretboard',
+    max: 0,
+    cSolfege: true,
   },
-  '0.2': {
+  '1.2': {
     goal: '在一弦上找到高八度的 E，并根据品位说出音名。',
     text: '把空弦记作 0。向右每跨一品，音高升一个半音，两个音之间的距离叫音程。E 到 F、B 到 C 只隔一品，其余相邻字母隔两品。一弦从 E4 开始，在 1、3、5、7、8、10、12 品依次是 F、G、A、B、C、D、E。左手食指对准第几品，就称第几把位。',
     steps: Array.from({ length: 13 }, (_, fret) => ({
@@ -96,8 +178,10 @@ export const courses: Partial<Record<string, Course>> = {
       why: `从 ${sung('E4')} 升高 ${fret} 个半音就是 ${sung(fullName(64 + fret, C))}。`, note: treble(fret),
     })),
     lab: 'fretboard',
+    max: 12,
+    cSolfege: true,
   },
-  '0.3': {
+  '0.1': {
     goal: '在同一品位认出两种等音写法，并按调性选择音名。',
     text: '升号（♯）把音升高半音，降号（♭）把音降低半音。F 升高和 G 降低听起来一样，叫等音。调名的第一个音是主音，从它开始按字母排列的七个音叫音阶。大调各级依次唱 do、re、mi、fa、sol、la、si。第七级在主音下方一品，第四级在主音上方五品，每个字母只用一次。C 大调全用自然音；G 大调的第七级是 F♯，F 大调的第四级是 B♭。',
     steps: [
@@ -112,8 +196,10 @@ export const courses: Partial<Record<string, Course>> = {
       why: why.replace(/[A-G][♯♭]?/g, sung),
     })),
     lab: 'fretboard',
+    max: 12,
+    cSolfege: true,
   },
-  '0.4': {
+  '1.3': {
     goal: '用六线谱找到弦位，并从五线谱的记谱音推算实际音高。',
     text: '五线谱左侧的高音谱号把从下数第二条线定为 G4。沿线与间交替向上，每步升一个字母，超出五线就加短线。吉他记谱比实际声音高一个八度：看到 E3，听到的是 E2。下方六线谱的每条线对应一根弦，从上到下是一至六弦，数字表示品位。竖直对齐的音可同时弹成和弦，也可从低到高分解弹出。',
     steps: openStrings.map((target, i) => ({
@@ -126,6 +212,7 @@ export const courses: Partial<Record<string, Course>> = {
     })),
     lab: 'staff',
     staff: true,
+    max: 0,
     cSolfege: true,
   },
 }
@@ -294,9 +381,9 @@ function invertLesson(): Course {
   }
 }
 
-courses['1.1'] = halfSteps()
-courses['1.2'] = intervalLesson()
-courses['1.3'] = invertLesson()
+courses['0.2'] = halfSteps()
+courses['0.3'] = intervalLesson()
+courses['0.4'] = invertLesson()
 
 export function stepMatches(step: Step, picked: Position, key: Key) {
   const root = step.keep?.[0]
@@ -318,13 +405,24 @@ export function stepMarks(step: Step, key: Key, max = 12) {
   return places(midi, max).filter(p => stepMatches(step, p, key))
 }
 
-export function available(lesson: Lesson, completed: string[]) {
-  return !!courses[lesson.id] && catalog.filter(l => l.module === lesson.module - 1).every(l => completed.includes(l.id))
+export function implemented(stage: number) {
+  return catalog.filter(lesson => lesson.module === stage && courses[lesson.id])
 }
 
-export function resumeLesson(last: string, completed: string[]) {
-  const pending = catalog.filter(l => available(l, completed) && !completed.includes(l.id))
-  return pending.find(l => l.path === last) ?? pending[0]
+export function stageOpen(stage: number, completed: string[], diagnosed = false) {
+  if (stage <= 0) return true
+  if (stage === 1 && diagnosed) return true
+  const previous = implemented(stage - 1)
+  return previous.length > 0 && previous.every(lesson => completed.includes(lesson.id))
+}
+
+export function available(lesson: Lesson, completed: string[], diagnosed = false) {
+  return !!courses[lesson.id] && stageOpen(lesson.module, completed, diagnosed)
+}
+
+export function resumeLesson(last: string, completed: string[], diagnosed = false) {
+  const pending = catalog.filter(lesson => available(lesson, completed, diagnosed) && !completed.includes(lesson.id))
+  return pending.find(lesson => lesson.path === last) ?? pending[0]
 }
 
 function shuffle<T>(items: T[]) {

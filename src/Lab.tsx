@@ -12,7 +12,7 @@ export function Unavailable({ title, reason = '这部分内容正在编写，暂
   title: string; reason?: string; required?: string
 }) {
   const { progress } = useMusic()
-  const lesson = required ? catalog.find(l => l.id === required) : resumeLesson(progress.lastLesson, progress.completed)
+  const lesson = required ? catalog.find(l => l.id === required) : resumeLesson(progress.lastLesson, progress.completed, progress.diagnosed)
   return <>
     <div className="kicker">尚未开放</div><h1>{title}</h1>
     <p>{reason}</p>
@@ -28,7 +28,7 @@ export function Tools({ practice = false }: { practice?: boolean }) {
     <h1>{practice ? '练习' : '实验室'}</h1>
     <p>{practice ? '独立练习尚未开放，可先进入课程完成即时小测。' : '完成对应课程的带练后，再用相同的指板自由探索。'}</p>
     {Object.entries(practice ? practices : labs).map(([slug, title]) => {
-      const required = !practice && (slug === 'fretboard' ? '0.1' : slug === 'staff' ? '0.4' : undefined)
+      const required = !practice && (slug === 'fretboard' ? '1.1' : slug === 'staff' ? '1.3' : undefined)
       const ready = required && progress.guided.includes(required)
       return <Link key={slug} className={`entry ${ready ? '' : 'muted'}`} to={`/${practice ? 'practice' : 'lab'}/${slug}`}>
         <strong>{title}</strong><span>{ready ? '进入 →' : required ? `先完成 ${required} 带练 →` : '尚未开放'}</span>
@@ -42,7 +42,7 @@ export function Lab() {
   const { slug = '' } = useParams()
   const { progress, save } = useMusic()
   const name = labs[slug as keyof typeof labs]
-  const required = slug === 'fretboard' ? '0.1' : slug === 'staff' ? '0.4' : ''
+  const required = slug === 'fretboard' ? '1.1' : slug === 'staff' ? '1.3' : ''
   const ready = required && progress.guided.includes(required)
   useEffect(() => {
     if (ready) save({ lastPath: `/lab/${slug}` })
@@ -60,20 +60,20 @@ function Workspace({ name, staff }: { name: string; staff: boolean }) {
   const [tones, setTones] = useState(false)
   const [diagram, setDiagram] = useState(false)
   const has = (lesson: string) => progress.guided.includes(lesson)
-  const full = has('0.2') || staff || has('0.3')
+  const full = has('1.2') || staff || has('0.1')
   const { selection, start, playbackMode, key } = music
   const triad = chord(noteValue(key.tonic), key.mode).map(pc)
   return <>
     <div className="kicker"><Link to="/lab">实验室</Link>　/　{staff ? '02' : '01'}</div>
     <h1>{name}</h1>
     <p>{staff ? '点品位写入两行谱。点音符选择同音弦位，点六线谱数字试听。' : '点弦选音并试听，再点同一位置取消。可依次选中多个音。'}</p>
-    {has('0.4') && <Choices label="播放" options={playback} value={playbackMode}
+      {has('1.3') && <Choices label="播放" options={playback} value={playbackMode}
       change={playbackMode => { sampler.stop(); patch({ playbackMode }) }} />}
     {staff && <Score />}
     {full && <div className="row switches">
       <Action selected={names} onClick={() => setNames(!names)}>全部标签 {names ? '开' : '关'}</Action>
-      {has('0.3') && <Action selected={scale} onClick={() => setScale(!scale)}>调内音阶 {scale ? '开' : '关'}</Action>}
-      {has('0.4') && <Action selected={tones} onClick={() => setTones(!tones)}>主和弦音 {tones ? '开' : '关'}</Action>}
+      {has('0.1') && <Action selected={scale} onClick={() => setScale(!scale)}>调内音阶 {scale ? '开' : '关'}</Action>}
+      {has('1.3') && <Action selected={tones} onClick={() => setTones(!tones)}>主和弦音 {tones ? '开' : '关'}</Action>}
       <Action selected={frame} onClick={() => setFrame(!frame)}>把位框 {frame ? '开' : '关'}</Action>
       {(staff || frame) && <>
         <Action disabled={start === 1} onClick={() => patch({ start: start - 1 })}>上一品</Action>
@@ -91,11 +91,11 @@ function Workspace({ name, staff }: { name: string; staff: boolean }) {
         {playbackMode === 'single' ? '重播最后选音' : '播放选音'}
       </Action>
       <Action disabled={!selection.length} onClick={() => { sampler.stop(); patch({ selection: [] }) }}>清除选音</Action>
-      {has('0.4') && <Action expanded={diagram} onClick={() => setDiagram(!diagram)}>{diagram ? '收起' : '对照'}和弦图</Action>}
+      {has('1.3') && <Action expanded={diagram} onClick={() => setDiagram(!diagram)}>{diagram ? '收起' : '对照'}和弦图</Action>}
     </div>
     {diagram && <ChordDiagram />}
-    <p>{!full && <Link to="/learn/0/2">学习品位，开放完整指板 →</Link>}
-      {!staff && has('0.4') && <Link to="/lab/staff">在谱表上对照 →</Link>}
-      {staff && has('0.1') && <Link to="/lab/fretboard">返回指板探索 →</Link>}</p>
+    <p>{!full && <Link to="/learn/1/2">学习品位，开放完整指板 →</Link>}
+      {!staff && has('1.3') && <Link to="/lab/staff">在谱表上对照 →</Link>}
+      {staff && has('1.1') && <Link to="/lab/fretboard">返回指板探索 →</Link>}</p>
   </>
 }

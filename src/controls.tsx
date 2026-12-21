@@ -38,8 +38,8 @@ export function Choices<T extends string>({ label, options, value, change }: {
 export function taughtModes(guided: string[]) {
   return {
     noteName: modes.noteName,
-    ...(guided.includes('0.3') && { solfege: modes.solfege, degree: modes.degree }),
-    ...(guided.includes('1.2') && { interval: modes.interval }),
+    ...(guided.includes('0.1') && { solfege: modes.solfege, degree: modes.degree }),
+    ...(guided.includes('0.3') && { interval: modes.interval }),
   }
 }
 
@@ -74,7 +74,7 @@ function Menu({ name, value, children }: { name: string; value: ReactNode; child
 export function Toolbar({ lab }: { lab: boolean }) {
   const { music, patch, progress, audio, sampler } = useMusic()
   const { volume, key, displayMode } = music
-  const taughtKey = progress.guided.includes('0.3')
+  const taughtKey = progress.guided.includes('0.1')
   const choices = Object.keys(taughtModes(progress.guided)) as DisplayMode[]
   const status = { idle: '待加载', loading: '加载中', ready: '已就绪', error: '失败 · 重试' }[audio.sampleStatus]
   const changeVolume = (by: number) => patch({ volume: Math.min(1, Math.max(0, Math.round(volume * 10 + by) / 10)) })

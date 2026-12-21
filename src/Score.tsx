@@ -122,7 +122,7 @@ export function Score({ readOnly = false, cSolfege = false }: { readOnly?: boole
           setChoosing(undefined)
         }}>{locationName(p)}</Action>)}
     </div>}
-    {!readOnly && focus && progress.guided.includes('0.3') && <div className="row">
+    {!readOnly && focus && progress.guided.includes('0.1') && <div className="row">
       等音拼写
       {enharmonics(pitch(focus)).map(name => <Action key={name} selected={spell(pitch(focus), key, spellings) === name}
         onClick={() => patch({ spellings: { ...spellings, [pc(pitch(focus))]: name } })}>{name}</Action>)}

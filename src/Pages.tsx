@@ -3,14 +3,15 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowRight, Check, ChevronRight, LockKeyhole } from 'lucide-react'
 import fontLicense from '@vexflow-fonts/bravura/LICENSE.txt?url'
 import { Action } from './controls'
-import { available, catalog, courses, modules, resumeLesson } from './courses'
+import { Analysis } from './Analysis'
+import { available, catalog, courses, modules, resumeLesson, stageOpen } from './courses'
 import { Guitar } from './Guitar'
 import { Unavailable } from './Lab'
 import { useMusic } from './state'
 
 function Continue() {
-  const { progress: { completed, lastLesson } } = useMusic()
-  const next = resumeLesson(lastLesson, completed)
+  const { progress: { completed, lastLesson, diagnosed } } = useMusic()
+  const next = resumeLesson(lastLesson, completed, diagnosed)
   if (!next) return <Link className="primary" to="/learn">已学完开放课程 · 回顾课程 <ArrowRight /></Link>
   return <Link className="primary" to={next.path}>
     {lastLesson ? '继续学习' : '开始学习'}　{next.id} {next.title}<ArrowRight size={18} />
@@ -18,15 +19,15 @@ function Continue() {
 }
 
 function Path() {
-  const { progress: { completed } } = useMusic()
+  const { progress: { completed, diagnosed } } = useMusic()
   return <div className="path">
     {modules.map(({ title, lessons }, i) => {
       const items = catalog.filter(l => l.module === i)
       const count = items.filter(l => completed.includes(l.id)).length
-      const ready = items.some(l => available(l, completed))
+      const ready = stageOpen(i, completed, diagnosed)
       const done = count === lessons.length
       return <Link key={title} to={`/learn/${i}`} className={`stage ${!ready ? 'muted' : ''}`}>
-        <span className="serial">0{i}</span>
+        <span className="serial">{String(i).padStart(2, '0')}</span>
         <strong>{title}</strong>
         <span className="count">{lessons.length} 课</span>
         <span className="state">{!ready ? <><LockKeyhole />未开放</> : done ? <><Check />已完成</> : count ? `已学 ${count} 课` : '可学习'}</span>
@@ -44,11 +45,14 @@ export function Home() {
       <div className="intro">
         <div className="kicker">古典吉他　/　学习手册</div>
         <h1>弦上乐理与和声</h1>
-        <p>从六根空弦出发，对照指板与谱面，<br />听清每一个音，读懂和声的走向。</p>
+        <p>按十一个阶段学习西方古典调性和声，<br />并在古典吉他上听见、看见、弹出每一个和弦。</p>
         <Continue />
       </div>
     </section>
     <div className="rule-heading"><h2>学习路径</h2><span>已完成 {progress.completed.length} / {catalog.length} 课</span></div>
+    <p>建议先做阶段 0 基础诊断。知识按依赖推进：先构建和弦，再放到指板上，然后学习级数、声部进行与功能。</p>
+    <p><Link className="primary" to="/learn/0/diagnose">阶段 0 基础诊断 →</Link></p>
+    <div className="rule-heading"><h2>十一个阶段</h2></div>
     <Path />
     <div className="extras">
       <Link to="/lab">实验室　<span>对照指板与谱表</span> <ArrowRight /></Link>
@@ -61,28 +65,38 @@ export function Directory({ progressPage = false }: { progressPage?: boolean }) 
   const { moduleId } = useParams()
   const { progress } = useMusic()
   const m = moduleId === undefined ? undefined : modules[Number(moduleId)]
-  if (moduleId && !m) return <Unavailable title="未找到模块" />
+  if (moduleId && !m) return <Unavailable title="未找到阶段" />
+  const stage = Number(moduleId)
   return <>
-    <div className="kicker">{m ? <Link to="/learn">课程目录　/　模块 0{moduleId}</Link> : '古典吉他　/　学习手册'}</div>
+    <div className="kicker">{m ? <Link to="/learn">课程目录　/　阶段 {moduleId}</Link> : '古典吉他　/　学习手册'}</div>
     <h1>{m?.title ?? (progressPage ? '学习进度' : '课程目录')}</h1>
     {!m && <><p>建议依次学习。完成每课带练后即可进入小测，答对 4 / 5 题通过。</p>
       <Continue />
-      <div className="rule-heading"><h2>八个模块</h2><span>已完成 {progress.completed.length} / {catalog.length} 课</span></div>
+      <p><Link to="/learn/0/diagnose">阶段 0 基础诊断 →</Link></p>
+      <div className="rule-heading"><h2>十一个阶段</h2><span>已完成 {progress.completed.length} / {catalog.length} 课</span></div>
       <Path /></>}
+    {m && <>
+      <p className="goal">目标　{m.goal}</p>
+      <p>知识依赖　{m.chain}</p>
+      <p>实践任务　{m.practice}</p>
+      <p>通过标准　{m.pass}</p>
+      {stage === 0 && <p><Link className="primary" to="/learn/0/diagnose">开始基础诊断 →</Link></p>}
+    </>}
     {(m || progressPage) && <>
       <div className="rule-heading"><h2>{m ? '建议顺序' : '最近小测'}</h2></div>
-      {catalog.filter(l => m ? l.module === Number(moduleId) : courses[l.id]).map(l => {
-        const ready = available(l, progress.completed)
+      {catalog.filter(l => m ? l.module === stage : courses[l.id]).map(l => {
+        const ready = available(l, progress.completed, progress.diagnosed)
         const done = progress.completed.includes(l.id)
         const score = progress.scores[l.id]
         return <Link className={`entry ${ready ? '' : 'muted'}`} key={l.id} to={l.path}>
           <strong>{l.id}　{l.title}</strong>
           <span>{score !== undefined && `最近 ${score} / 5　`}
-            {done ? '✓ 已完成' : ready ? '可学习 →' : '尚未开放'}</span>
+            {done ? '✓ 已完成' : ready ? '可学习 →' : courses[l.id] ? '尚未开放' : '正在编写'}</span>
         </Link>
       })}
-      {m && !catalog.some(l => l.module === Number(moduleId) && available(l, progress.completed)) &&
-        <><p>本模块尚未开放，可先学习已开放的课程。</p><Continue /></>}
+      {m && !stageOpen(stage, progress.completed, progress.diagnosed) &&
+        <><p>本阶段尚未开放，可先学习已开放的课程。</p><Continue /></>}
+      {m && stage >= 1 && stageOpen(stage, progress.completed, progress.diagnosed) && <Analysis stage={stage} />}
     </>}
   </>
 }
