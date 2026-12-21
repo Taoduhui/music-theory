@@ -305,6 +305,8 @@ article a { text-decoration: underline; text-underline-offset: 4px; }
 .cell[aria-pressed=true] > span { background: #eed495; border: 2px solid var(--ink); color: var(--ink); }
 .cell.focused > span { box-shadow: 0 0 0 2px #fff5ce; }
 .cell.target > span { background: #173e37; color: #ffecb7; padding-inline: 3px; font-weight: bold; }
+.cell.marked > span { border: 1px dashed var(--brown); }
+.cell.marked > span i { color: var(--brown); }
 .cell.playing > span { outline: 3px double var(--red); }
 .cell:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .cell:not([aria-disabled=true]):hover { background: #d6bd86; }

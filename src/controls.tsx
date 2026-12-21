@@ -39,7 +39,7 @@ export function taughtModes(guided: string[]) {
   return {
     noteName: modes.noteName,
     ...(guided.includes('0.3') && { solfege: modes.solfege, degree: modes.degree }),
-    ...(guided.includes('0.2') && { interval: modes.interval }),
+    ...(guided.includes('1.2') && { interval: modes.interval }),
   }
 }
 

@@ -80,10 +80,58 @@ export function interval(semitones: number) {
   return (n > 12 ? `${Math.floor(n / 12)}八+` : '') + simple[n % 12]
 }
 
+const degreeName = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五']
+const perfectSimple = new Set([1, 4, 5])
+const majorSpan: Record<number, number> = { 2: 2, 3: 4, 6: 9, 7: 11 }
+const perfectSpan: Record<number, number> = { 1: 0, 4: 5, 5: 7 }
+
+export function namedInterval(low: number, high: number, key: Key, overrides?: Spellings) {
+  if (high < low) [low, high] = [high, low]
+  const from = spell(low, key, overrides)
+  const to = spell(high, key, overrides)
+  const number = letterIndex(to) - letterIndex(from) + 7 * (octave(high, to) - octave(low, from)) + 1
+  const simple = ((number - 1) % 7) + 1
+  const relative = high - low - Math.floor((number - 1) / 7) * 12
+  const quality = perfectSimple.has(simple)
+    ? relative === perfectSpan[simple] ? '纯' : relative === perfectSpan[simple] + 1 ? '增' : relative === perfectSpan[simple] - 1 ? '减' : relative > perfectSpan[simple] ? '倍增' : '倍减'
+    : relative === majorSpan[simple] ? '大' : relative === majorSpan[simple] - 1 ? '小' : relative === majorSpan[simple] + 1 ? '增' : relative === majorSpan[simple] - 2 ? '减' : relative > majorSpan[simple] ? '倍增' : '倍减'
+  return quality + degreeName[number - 1]
+}
+
+export function intervalTitle(name: string) {
+  return name.endsWith('度') ? name : `${name}度`
+}
+
+export function invertName(name: string) {
+  const short = name.replace(/度$/, '')
+  const quality = short[0]
+  const degree = degreeName.indexOf(short.slice(1)) + 1
+  const flipped = quality === '纯' ? '纯' : quality === '大' ? '小' : quality === '小' ? '大' : quality === '增' ? '减' : quality === '减' ? '增' : quality === '倍增' ? '倍减' : '倍增'
+  return flipped + degreeName[8 - degree]
+}
+
+export function consonance(name: string) {
+  const short = name.replace(/度$/, '')
+  if (['纯一', '纯四', '纯五', '纯八'].includes(short)) return '完全协和'
+  if (['小三', '大三', '小六', '大六'].includes(short)) return '不完全协和'
+  return '不协和'
+}
+
+export function places(midi: number, max = 19) {
+  return strings.flatMap(string => {
+    const fret = midi - tuning[string - 1]
+    return fret >= 0 && fret <= max ? [{ string, fret }] : []
+  })
+}
+
+export function reach(root: Position, other: Position) {
+  return Math.abs(root.string - other.string)
+}
+
 export function label(midi: number, key: Key, mode: DisplayMode, root: number, overrides?: Spellings) {
   const name = spell(midi, key, overrides)
   if (mode === 'noteName') return name
-  if (mode === 'interval') return interval(midi - root)
+  if (mode === 'interval') return namedInterval(root, midi, key, overrides)
   const i = (letterIndex(name) - letterIndex(key.tonic) + 7) % 7
   const change = difference(midi - noteValue(scale(key)[i]))
   return accidental(change) + (mode === 'degree' ? String(i + 1) : ['do', 're', 'mi', 'fa', 'sol', 'la', 'si'][i])

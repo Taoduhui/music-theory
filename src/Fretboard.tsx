@@ -5,6 +5,7 @@ import { cSolfege, frets, fullName, id, label, locationName, noteValue, pc, pitc
 
 type BoardProps = {
   target?: Position
+  marks?: Position[]
   onPick?: (p: Position) => void
   max?: number
   showNames?: boolean
@@ -16,7 +17,7 @@ type BoardProps = {
 }
 const dots = [3, 5, 7, 9, 12, 15, 17, 19]
 
-export function Fretboard({ target, onPick, max = 19, showNames = true, showScale, showWindow, chordTones, locked, cSolfege: pairC }: BoardProps) {
+export function Fretboard({ target, marks, onPick, max = 19, showNames = true, showScale, showWindow, chordTones, locked, cSolfege: pairC }: BoardProps) {
   const { music, audio, toggle } = useMusic()
   const { key, selection, start, spellings, displayMode, pitchSet } = music
   const tones = scale(key).map(name => pc(noteValue(name)))
@@ -25,7 +26,9 @@ export function Fretboard({ target, onPick, max = 19, showNames = true, showScal
   const scroll = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const cell = scroll.current?.querySelector<HTMLElement>('.target')
-    if (cell && scroll.current) scroll.current.scrollLeft = cell.offsetLeft - scroll.current.clientWidth / 2
+    if (!cell || !scroll.current) return
+    scroll.current.scrollLeft = cell.offsetLeft - scroll.current.clientWidth / 2
+    cell.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [target])
 
   return <div className="board-scroll" ref={scroll}>
@@ -44,24 +47,26 @@ export function Fretboard({ target, onPick, max = 19, showNames = true, showScal
           const selected = selection.some(s => id(s) === id(p))
           const focused = music.focus && id(music.focus) === id(p)
           const active = target && id(target) === id(p)
+          const marked = marks?.some(n => id(n) === id(p))
           const playing = audio.playing.includes(id(p))
           const degree = tones.indexOf(pc(n))
           const tone = chordTones?.indexOf(pc(n)) ?? -1
           const within = fret >= start && fret < start + 5
-          const show = showNames || active || selected || (showScale && degree >= 0) || tone >= 0
+          const show = showNames || active || marked || selected || (showScale && degree >= 0) || tone >= 0
           const mode = onPick ? 'noteName' : displayMode
           const raw = label(n, key, mode, root, spellings)
           const pair = pairC && mode === 'noteName'
           const named = pairC ? withCSolfege(fullName(n, key, spellings), n, key, spellings) : fullName(n, key, spellings)
-          const classes = ['cell', active && 'target', playing && 'playing', focused && 'focused',
+          const classes = ['cell', active && 'target', marked && 'marked', playing && 'playing', focused && 'focused',
             showScale && (degree < 0 ? 'outside' : 'inside'), tone >= 0 && 'chord-tone',
             showWindow && (within ? 'within' : fret >= start + 5 && fret < start + 7 && 'extended'),
           ].filter(Boolean).join(' ')
           return <Action key={fret} className={classes} disabled={locked} selected={selected}
-            label={`${active ? '目标 ' : ''}${locationName(p)} ${named}`}
+            label={`${active ? '目标 ' : ''}${marked ? '同关系 ' : ''}${locationName(p)} ${named}`}
             onClick={() => (onPick ?? toggle)(p)}>
             <span data-degree={showScale ? degree + 1 : undefined} className={pair && show ? 'paired' : undefined}>
               {selected && <i>✓</i>}
+              {marked && !selected && !active && <i>·</i>}
               {show && (pair
                 ? <>
                   {active && !selected && <span className="mark">◎</span>}

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { sequence, sources } from './audio'
 import { courses, drawQuiz, resumeLesson } from './courses'
 import {
-  arrange, candidates, chord, cSolfege, diatonicChords, frets, fullName, keys, label, noteValue,
-  openStrings, pc, pitch, scale, signature, spell, strings, sung, withCSolfege,
+  arrange, candidates, chord, consonance, cSolfege, diatonicChords, frets, fullName, invertName, keys, label,
+  namedInterval, noteValue, openStrings, pc, pitch, places, scale, signature, spell, strings, sung, withCSolfege,
 } from './theory'
 
 const [C, Am, G] = keys
@@ -31,6 +31,15 @@ describe('调性与指板', () => {
     expect(label(67, G, 'solfege', 40)).toBe('do')
     expect(label(61, C, 'degree', 40)).toBe('♯1')
     expect(label(67, C, 'interval', 60)).toBe('纯五')
+    expect(namedInterval(60, 64, C)).toBe('大三')
+    expect(namedInterval(60, 66, C)).toBe('增四')
+    expect(namedInterval(65, 64, C)).toBe('小二')
+    expect(invertName('大三')).toBe('小六')
+    expect(invertName('纯五度')).toBe('纯四')
+    expect(consonance('纯五')).toBe('完全协和')
+    expect(consonance('大三度')).toBe('不完全协和')
+    expect(consonance('增四')).toBe('不协和')
+    expect(places(60, 12).some(p => p.string === 2 && p.fret === 1)).toBe(true)
     expect(label(66, G, 'noteName', 60, { 6: 'G♭' })).toBe('G♭')
     expect(openStrings.map(n => cSolfege(pitch(n), C))).toEqual(['mi', 'la', 're', 'sol', 'si', 'mi'])
     expect(cSolfege(66, G)).toBe('♯fa')
@@ -85,5 +94,6 @@ describe('课程路径', () => {
     expect(resumeLesson('/lab/staff', ['0.1'])?.id).toBe('0.2')
     expect(resumeLesson('/learn/0/4', [])?.id).toBe('0.4')
     expect(resumeLesson('/learn/0/4', ['0.4'])?.id).toBe('0.1')
+    expect(resumeLesson('/learn/0/4', ['0.1', '0.2', '0.3', '0.4'])?.id).toBe('1.1')
   })
 })

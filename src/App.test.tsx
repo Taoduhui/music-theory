@@ -71,6 +71,17 @@ it('guides one step at a time, permits retry, passes at four, persists and reset
   expect(progress().guided).toEqual([])
 })
 
+it('teaches semitones and whole tones on one string and adjacent strings', async () => {
+  visit('/learn/1/1')
+  await screen.findByText('采样失败 · 重试')
+  expect(screen.getByText('半音、全音与变化音')).toBeTruthy()
+  fireEvent.click(screen.getByLabelText('目标 2 弦 1 品 C4'))
+  click('下一步 →')
+  fireEvent.click(screen.getByLabelText('目标 2 弦 2 品 C♯4'))
+  expect(screen.getByText(/✓ 正确/)).toBeTruthy()
+  expect(screen.getByText(/相差 1 个半音/)).toBeTruthy()
+})
+
 it('synchronizes all 120 positions, score, tablature and spelling', async () => {
   localStorage.setItem(storageKey, JSON.stringify({ guided: ['0.1', '0.2', '0.3', '0.4'] }))
   const { container } = visit('/lab/staff')
