@@ -32,7 +32,7 @@ export const diagnoseBank: DiagnoseItem[] = [
     prompt: 'G–B–D–F 是什么和弦？',
     answer: 'G 属七和弦',
     options: ['G 大七和弦', 'G 小七和弦', 'G 属七和弦', 'G 半减七和弦'],
-    why: 'G–B–D 是大三和弦，G 到 F 是小七度，因此是属七和弦。',
+    why: 'G–B–D 是大三和弦，G 到 F 是小七度。大三和弦加小七度叫属七和弦，因此这是 G 属七和弦。',
     miss: '先判断下方三和弦的性质，再看七音是大七度还是小七度。',
   },
   {
