@@ -72,6 +72,24 @@ small { font-size: 15px; color: var(--soft); }
 }
 .primary { min-height: 46px; padding: 10px 21px; gap: 16px; font-weight: bold; font-size: 17px; }
 .action[aria-disabled=true] { cursor: default; color: #736a59; background: #e6ddc9; box-shadow: none; filter: none; }
+.action.link {
+  display: inline;
+  padding: 0;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--brown);
+  font-size: inherit;
+}
+.action.link:hover, .action.link:active {
+  filter: none;
+  border: none;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
 
 /* The dark binding stays separate from the paper, including in the tablet layout. */
 header, nav {
@@ -225,6 +243,33 @@ article a { text-decoration: underline; text-underline-offset: 4px; }
 
 /* Teaching and playing */
 .lesson-copy { line-height: 1.95; }
+.lecture-step { margin-block: 22px 6px; }
+.lecture-step h3 { margin: 0 0 8px; font-size: 20px; color: var(--brown); }
+.lecture-step .lesson-copy { margin: 0 0 10px; }
+.lecture-board { margin: 4px 0 16px; }
+.lecture-board p { margin: 0 0 6px; color: var(--brown); font-weight: bold; }
+.spell, .circle { margin-block: 12px; }
+.circle svg { display: block; width: min(1080px, 100%); margin: 8px auto 0; color: var(--ink); }
+.circle .ring { fill: none; stroke: #a79269; stroke-width: 1.6; }
+.circle .card { fill: #fffaf0; stroke: #a79269; stroke-width: 1.2; }
+.circle .cell.selected .card, .circle .cell:hover .card { fill: #eed495; stroke: var(--ink); }
+.circle .key-name { cursor: pointer; }
+.circle .key-name text { fill: var(--ink); font-family: var(--serif); text-anchor: middle; pointer-events: none; }
+.circle .key-name.major text { font-size: 16px; font-weight: bold; }
+.circle .key-name.minor text { fill: var(--brown); font-size: 14px; }
+.circle .key-name.pressed text { text-decoration: underline; text-underline-offset: 3px; }
+.circle .hub { fill: var(--ink); font-family: var(--serif); font-size: 22px; font-weight: bold; text-anchor: middle; }
+.circle .hub-sub, .circle .dir { fill: var(--soft); font-family: var(--serif); font-size: 14px; text-anchor: middle; }
+.circle .dir { font-size: 15px; }
+.circle .glyph { font-family: Bravura; font-size: 28px; fill: var(--ink); pointer-events: none; }
+.circle .mini-staff { cursor: pointer; }
+.circle .mini-staff:hover .glyph, .circle .mini-staff:hover path { color: var(--brown); stroke: var(--brown); }
+.circle-read { margin-top: 12px; }
+.circle-read p { margin: 6px 0; }
+.spell .written { margin-block: 0 8px; }
+.spell .written p { margin: 0; }
+.spell .written .action { min-width: 38px; padding-inline: 10px; }
+.score.concert svg { max-height: 220px; }
 .instruction, .goal { font-size: 18px; font-weight: bold; }
 .goal { color: var(--brown); }
 .instruction small { margin-left: 16px; }

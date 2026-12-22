@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { Action } from './controls'
 import { useMusic } from './state'
-import { candidates, enharmonics, fullName, id, letterIndex, locationName, octave, pc, pitch, scale, signature, spell, withCSolfege, type Position } from './theory'
+import { candidates, enharmonics, fullName, id, letterIndex, locationName, octave, pc, pitch, scale, signature, spell, voice, withCSolfege, type Key, type Position } from './theory'
+import type { StaffTone } from './courses'
 
 const top = 108
 const tab = 232
 const bottom = top + 48
-const marks: Record<string, string> = { '♯': '\uE262', '♭': '\uE260', '': '\uE261' }
+const marks: Record<string, string> = { '♯': '\uE262', '♭': '\uE260', '': '\uE261', '♯♯': '\uE263', '♭♭': '\uE264' }
 
 function SymbolTarget({ x, y, active, name, click, children }: {
   x: number; y: number; active: boolean; name: string; click?: () => void; children: ReactNode
@@ -97,12 +98,12 @@ export function Score({ readOnly = false, cSolfege = false }: { readOnly?: boole
             {!duplicate && <SymbolTarget x={x + offset} y={y}
               name={`记谱音 ${cSolfege ? withCSolfege(fullName(pitch(p) + 12, key, spellings), pitch(p) + 12, key, spellings) : fullName(pitch(p) + 12, key, spellings)}`}
               active={selection.some(n => pitch(n) === pitch(p) && active(n))}
-              click={readOnly ? undefined : () => locate(p, true)}>
+              click={readOnly ? () => play([p], 'single') : () => locate(p, true)}>
               <ellipse rx="8" ry="5.6" transform="rotate(-18)" />
               <path d="M7 0v-33" stroke="currentColor" strokeWidth="1.6" />
             </SymbolTarget>}
             <SymbolTarget x={x} y={tab + (p.string - 1) * 19} name={`六线谱 ${locationName(p)}`}
-              active={active(p)} click={readOnly ? undefined : () => locate(p, false)}>
+              active={active(p)} click={readOnly ? () => play([p], 'single') : () => locate(p, false)}>
               <rect x="-12" y="-9" width="24" height="18" className="tab-bg" />
               <text textAnchor="middle" y="6" fontWeight="bold">{p.fret}</text>
             </SymbolTarget>
@@ -122,10 +123,70 @@ export function Score({ readOnly = false, cSolfege = false }: { readOnly?: boole
           setChoosing(undefined)
         }}>{locationName(p)}</Action>)}
     </div>}
-    {!readOnly && focus && progress.guided.includes('0.1') && <div className="row">
+    {!readOnly && focus && progress.guided.includes('0.2') && <div className="row">
       等音拼写
       {enharmonics(pitch(focus)).map(name => <Action key={name} selected={spell(pitch(focus), key, spellings) === name}
         onClick={() => patch({ spellings: { ...spellings, [pc(pitch(focus))]: name } })}>{name}</Action>)}
     </div>}
+  </div>
+}
+
+export function ConcertScore({ tones, keySig }: { tones: StaffTone[]; keySig?: Key }) {
+  const { play, audio } = useMusic()
+  const [hearing, setHearing] = useState<number[]>([])
+  const key = keySig ?? { tonic: 'C', mode: 'major' as const }
+  const count = signature(key)
+  const keyY = count > 0 ? [0, 3, -1, 2, 5, 1, 4] : [4, 1, 5, 2, 6, 3, 7]
+  const scaleNotes = scale(key)
+  const first = 105 + Math.abs(count) * 14
+  const width = Math.max(390, first + Math.max(1, tones.length) * 70)
+  const concertBottom = top + 48
+  const accidentals = new Map<number, string>()
+  const positions = tones.map((tone, i) => {
+    const x = first + (width - first - 30) * (i + 0.5) / Math.max(1, tones.length)
+    const name = tone.name
+    const line = octave(tone.midi, name) * 7 + letterIndex(name)
+    const y = concertBottom - (line - 30) * 6
+    const prior = accidentals.get(line) ?? scaleNotes.find(n => n[0] === name[0])
+    const mark = prior !== name ? marks[name.slice(1)] ?? marks[name.slice(1, 2)] ?? '' : ''
+    accidentals.set(line, name)
+    const ledgers = []
+    for (let l = top - 12; l >= y; l -= 12) ledgers.push(l)
+    for (let l = concertBottom + 12; l <= y; l += 12) ledgers.push(l)
+    return { x, y, tone, mark, ledgers }
+  })
+  const sounding = (tone: StaffTone) => hearing.includes(tone.midi) && audio.playing.includes(id(voice(tone.midi)))
+  function hear(tone: StaffTone) {
+    setHearing([tone.midi])
+    play([voice(tone.midi)], 'single')
+  }
+  function hearAll() {
+    setHearing(tones.map(tone => tone.midi))
+    play(tones.map(tone => voice(tone.midi)), tones.length > 1 ? 'arpeggio' : 'single')
+  }
+  return <div className="score concert">
+    <div className="score-scroll">
+      <svg viewBox={`0 0 ${width} 180`} aria-label="五线谱">
+        {Array.from({ length: 5 }, (_, i) => <path key={i} d={`M10 ${top + 12 * i}H${width - 10}`} stroke="currentColor" />)}
+        {[10, width - 10].map(x => <path key={x} d={`M${x} ${top}V${concertBottom}`} stroke="currentColor" strokeWidth="2" />)}
+        <text className="glyph" x="20" y={concertBottom - 12}>{'\uE050'}</text>
+        {keyY.slice(0, Math.abs(count)).map((step, i) => <text key={i} className="glyph"
+          x={63 + i * 14} y={top + step * 6}>{marks[count > 0 ? '♯' : '♭']}</text>)}
+        {!tones.length && <text x={first} y="150">本课用五线谱对照音名与音程。</text>}
+        {positions.map(({ x, y, tone, mark, ledgers }) =>
+          <g key={`${tone.midi}-${tone.name}-${x}`}>
+            {ledgers.map(l => <path key={l} d={`M${x - 12} ${l}h24`} stroke="currentColor" />)}
+            {mark && <text className="glyph" x={x - 26} y={y}>{mark}</text>}
+            <SymbolTarget x={x} y={y} name={`谱音 ${tone.name}`} active={sounding(tone)} click={() => hear(tone)}>
+              <ellipse rx="8" ry="5.6" transform="rotate(-18)" />
+              <path d="M7 0v-33" stroke="currentColor" strokeWidth="1.6" />
+            </SymbolTarget>
+          </g>)}
+      </svg>
+    </div>
+    <div className="row captions">
+      {tones.map(tone => <span key={`${tone.midi}-${tone.name}`} className={sounding(tone) ? 'highlight' : ''}>{tone.name}</span>)}
+      {!!tones.length && <Action onClick={hearAll}>播放这行谱</Action>}
+    </div>
   </div>
 }

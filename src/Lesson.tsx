@@ -1,209 +1,348 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Action, Choices, taughtModes } from './controls'
-import { available, catalog, courses, drawQuiz, labs, modules, stepMarks, stepMatches, type Course, type Lesson, type Step } from './courses'
+import { Delete } from 'lucide-react'
+import { Action } from './controls'
+import {
+  available, catalog, courses, nextAfter, stageTestReady, stageTests, unitOf, unitReady, unitTests, units,
+  type Course, type Lesson, type Mastery, type Question, type StaffTone,
+} from './courses'
 import { Analysis } from './Analysis'
+import { Circle } from './Circle'
 import { Fretboard, Selection } from './Fretboard'
 import { Unavailable } from './Lab'
-import { Score } from './Score'
-import { useMusic } from './state'
-import { fullName, id, intervalTitle, keyName, keys, locationName, namedInterval, pitch, withCSolfege, type DisplayMode, type Key, type Position } from './theory'
+import { ConcertScore, Score } from './Score'
+import { gateOf, openKeys, useMusic } from './state'
+import { id, midiOf, scale, voice, type Key, type Position } from './theory'
+
+const letters = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
+const accidentals = ['♭♭', '♭', '', '♯', '♯♯']
+const labels: Record<Mastery, string> = { understand: '理解', apply: '应用', transfer: '迁移' }
+
+function keyScaleStaff(key: Key): StaffTone[] {
+  const names = scale(key)
+  let oct = 4
+  let previous = -1
+  return [...names, names[0]].map((name, index) => {
+    const letter = 'CDEFGAB'.indexOf(name[0])
+    if (index > 0 && letter <= previous) oct += 1
+    previous = letter
+    return { midi: midiOf(name, oct), name }
+  })
+}
+
+function playable(question: Question): Position[] {
+  if (question.notes?.length) return question.notes
+  if (question.staff?.length) return question.staff.map(tone => voice(tone.midi))
+  return []
+}
+
+function matches(question: Question, choice: string, picked: Position[]) {
+  if (question.pick) return picked.some(p => id(p) === id(question.pick!))
+  if (question.picks) {
+    return question.anyPick
+      ? picked.some(p => question.picks!.some(need => id(need) === id(p)))
+      : question.picks.every(need => picked.some(p => id(p) === id(need)))
+  }
+  return choice === question.answer
+}
 
 export function LessonPage() {
   const { moduleId, lessonId } = useParams()
+  if (lessonId === 'test') return <Exam kind="stage" stage={Number(moduleId)} />
   const lesson = catalog.find(l => l.path === `/learn/${moduleId}/${lessonId}`)
   const content = lesson && courses[lesson.id]
   if (!lesson || !content) return <Unavailable title={lesson?.title ?? '未找到课程'} />
   return <Guide lesson={lesson} content={content} key={lesson.id} />
 }
 
-function pairC(content: Course) {
-  return content.cSolfege ?? false
-}
-
-function shown(midi: number, key: Key, content: Course) {
-  const name = fullName(midi, key)
-  return pairC(content) ? withCSolfege(name, midi, key) : name
+export function UnitPage() {
+  const { moduleId, unitId = '' } = useParams()
+  const unit = units.find(item => item.id === unitId && item.stage === Number(moduleId))
+  if (!unit) return <Unavailable title="未找到模块测验" />
+  return <Exam kind="unit" stage={unit.stage} unitId={unit.id} />
 }
 
 function Guide({ lesson, content }: { lesson: Lesson; content: Course }) {
-  const { progress, music, patch, play, save, sampler } = useMusic()
-  const [stepIndex, setStepIndex] = useState(0)
-  const [result, setResult] = useState<Position>()
-  const [testing, setTesting] = useState(false)
-  const [reviewing, setReviewing] = useState(false)
-  const step = content.steps[stepIndex]
-  const correct = !!result && stepMatches(step, result, music.key)
-  const last = stepIndex === content.steps.length - 1
-  const done = last && correct
-  const staff = content.staff ?? content.lab === 'staff'
-  const displayOptions = taughtModes(progress.guided)
-  const max = content.max ?? (lesson.id === '1.1' ? 0 : 12)
-  const names = content.showNames ?? false
-  const spellC = pairC(content)
-  const lab = <Link to={`/lab/${content.lab}`}>在实验室中打开 · {labs[content.lab]} →</Link>
-  const marks = correct ? stepMarks(step, music.key, max) : step.keep
+  const { progress, patch, save, sampler, music } = useMusic()
+  const unit = unitOf(lesson.id)
+  const strong = !!unit && unit.lessons[0] === lesson.id && progress.diagnosed
+    && unit.diagnosis.length > 0 && unit.diagnosis.every(index => !progress.diagnosisMissed.includes(index))
+  const [phase, setPhase] = useState(strong && content.pretest ? -1 : 0)
+  const ready = available(lesson, gateOf(progress)) || progress.completed.includes(lesson.id)
   useEffect(() => {
     save({ lastPath: lesson.path, lastLesson: lesson.path })
-    patch({ selection: content.steps[0].keep ?? [], key: content.steps[0].key ?? keys[0], start: 1, playbackMode: 'single', displayMode: 'noteName' })
+    patch({
+      selection: content.lectureNotes ?? (content.lectureStaff ?? []).map(tone => voice(tone.midi)),
+      start: 1, playbackMode: 'single', displayMode: 'noteName',
+      ...(content.circle && { key: { tonic: 'C', mode: 'major' as const } }),
+    })
     return () => sampler.stop()
   }, [lesson.path])
-
-  function pick(p: Position) {
-    const selection = [...(step.keep ?? []), p].filter((n, i, all) => all.findIndex(other => id(other) === id(n)) === i)
-    patch({ selection })
-    play(selection, step.play ?? 'single')
-    setResult(p)
-    if (last && stepMatches(step, p, music.key) && !progress.guided.includes(lesson.id)) {
-      save({ guided: [...progress.guided, lesson.id] })
-    }
-  }
-  function advance() {
-    if (last) {
-      setTesting(true)
-      return
-    }
-    const next = content.steps[stepIndex + 1]
-    setResult(undefined)
-    setStepIndex(stepIndex + 1)
-    patch({ selection: next.keep ?? [], key: next.key ?? keys[0] })
-  }
+  if (!ready) return <Unavailable title={lesson.title} reason="请按顺序完成前面的课程与模块测验。"
+    start={() => save({ opened: openKeys(progress, [lesson.id, `stage:${lesson.module}`]) })} />
   return <>
-    <div className="kicker"><Link to={`/learn/${lesson.module}`}>{modules[lesson.module].title}</Link>　/　第 {lesson.id} 课</div>
+    <div className="kicker"><Link to={`/learn/${lesson.module}`}>阶段 {lesson.module}</Link>　/　第 {lesson.id} 课</div>
     <h1>{lesson.title}</h1>
-    {!testing ? <>
-      <p className="goal">目标　{content.goal}</p>
-      <p className="lesson-copy">{content.text}</p>
-      {reviewing ? <>
-        <div className="rule-heading"><h2>课内复习</h2><span>{keyName(music.key)}</span></div>
-        <p>点选本课范围内的弦位试听，再点一次取消。</p>
-        {Object.keys(displayOptions).length > 1 && <Choices<DisplayMode> label="显示" options={displayOptions}
-          value={music.displayMode} change={displayMode => patch({ displayMode })} />}
-        {staff && <Score readOnly cSolfege={spellC} />}
-        <Fretboard max={max} cSolfege={spellC} />
-        <Selection cSolfege={spellC} />
-        <Action className="primary" onClick={advance}>开始即时小测 →</Action>
-      </> : <>
-      <div className="rule-heading"><h2>指板带练</h2><span>第 {stepIndex + 1} / {content.steps.length} 步</span></div>
-      <p className="instruction">{step.hint} {step.key && <small>当前：{keyName(step.key)}</small>}</p>
-      <div className={max === 0 ? 'open-guide' : ''}>
-        <Fretboard max={max} target={step.target} marks={marks} onPick={pick} showNames={names} cSolfege={spellC} />
-        {staff && <Score readOnly cSolfege={spellC} />}
-        <div className="response" aria-live="polite">
-          {!result ? <p>◎ 标记本步建议位置，点选后核对。{step.keep?.length ? '根音保持选中。' : ''}</p> : <>
-            <p className={correct ? 'right' : 'wrong'}>{correct ? '✓ 正确' : '再试一次'}　
-              {describe(step, result, music.key, lesson, content)}
-              {!correct && ` ${need(step, music.key, content)}`}</p>
-            {correct && marks && marks.length > 1 && <p>同关系位置：{marks.map(locationName).join('、')}。</p>}
-            <Selection cSolfege={spellC} />
-            {correct && <div className="row">
-              <Action className="primary" onClick={advance}>{last ? '开始即时小测' : '下一步'} →</Action>
-              {last && <Action onClick={() => setReviewing(true)}>课内复习</Action>}
-            </div>}
-          </>}
-        </div>
-      </div>
-      </>}
-      {done && <p>{lab}</p>}
-      {lesson.module >= 1 && <Analysis stage={lesson.module} />}
-    </> : <>
-      <Quiz lesson={lesson} content={content} />
-      <div className="rule-heading"><h2>课后探索</h2></div>
-      {lab}
-      {lesson.module >= 1 && <Analysis stage={lesson.module} />}
+    <p className="goal">目标　{content.goal}</p>
+    {phase === -1 && content.pretest && <>
+      <p>诊断显示本模块基础较好。先做短测；全部正确可跳过讲解，直接进入应用。</p>
+      <QuizBlock title="先测再学" questions={content.pretest} content={content}
+        onDone={score => setPhase(score === content.pretest!.length ? 3 : 0)} />
     </>}
+    {phase === 0 && <>
+      <div className="rule-heading"><h2>知识讲解</h2><span>1 / 5</span></div>
+      {content.lecture
+        ? content.lecture.map(step => <section className="lecture-step" key={step.title}>
+          <h3>{step.title}</h3>
+          {step.body.split('\n\n').map((paragraph, index) => <div key={paragraph}>
+            <p className="lesson-copy">{paragraph}</p>
+            {step.boards?.filter(board => board.after === index).map(board => <div className="lecture-board" key={board.caption}>
+              <p>{board.caption}</p>
+              <ConcertScore tones={board.staff} keySig={board.key} />
+            </div>)}
+          </div>)}
+          {step.after === 'staff' && content.concert && <ConcertScore tones={content.lectureStaff ?? []} />}
+          {step.after === 'circle' && <>
+            {content.circle && <Circle />}
+            {content.concert && <ConcertScore tones={keyScaleStaff(music.key)} keySig={music.key} />}
+          </>}
+        </section>)
+        : <>
+          {content.text.split('\n\n').map(paragraph => <p className="lesson-copy" key={paragraph}>{paragraph}</p>)}
+          {content.circle && <Circle />}
+          {content.concert && <ConcertScore
+            tones={content.circle ? keyScaleStaff(music.key) : content.lectureStaff ?? []}
+            keySig={content.circle ? music.key : undefined} />}
+        </>}
+      {content.fretboard && <>
+        <Fretboard max={content.max ?? 12} showNames={content.showNames} />
+        {content.staff && !content.concert && <Score readOnly />}
+        <Selection />
+      </>}
+      <Action className="primary" onClick={() => setPhase(1)}>开始引导推导 →</Action>
+    </>}
+    {phase === 1 && <QuizBlock title="引导推导" questions={content.guided} content={content}
+      onDone={() => {
+        if (!progress.guided.includes(lesson.id)) save({ guided: [...progress.guided, lesson.id] })
+        setPhase(2)
+      }} />}
+    {phase === 2 && <QuizBlock title="专项练习" questions={content.practice} content={content} adaptive
+      onDone={() => setPhase(3)} />}
+    {phase === 3 && <QuizBlock title="实际应用" questions={content.apply} content={content}
+      onDone={() => setPhase(4)} />}
+    {phase === 4 && <MasteryCheck lesson={lesson} content={content} />}
+    {progress.completed.includes(lesson.id) &&
+      <p><Link to={`/lab/${content.lab}`}>在实验室中打开 →</Link></p>}
+    {lesson.module >= 1 && progress.stagesPassed.includes(0) && <Analysis stage={lesson.module} />}
   </>
 }
 
-function describe(step: Step, result: Position, key: Key, lesson: Lesson, content: Course) {
-  const root = step.keep?.[0]
-  const here = `${locationName(result)} 是 ${shown(pitch(result), key, content)}`
-  if (!root) return `${here}。`
-  const gap = Math.abs(pitch(result) - pitch(root))
-  const kind = gap === 1 ? '半音' : gap === 2 ? '全音' : `${gap} 个半音`
-  if (step.interval) return `${here}。与根音 ${shown(pitch(root), key, content)} 相差 ${gap} 个半音，本步按半音数对应 ${intervalTitle(step.interval)}。`
-  if (lesson.id === '0.3' || lesson.id === '0.4' || (!step.semitones && step.keep && lesson.module >= 1)) {
-    return `${here}。与根音 ${shown(pitch(root), key, content)} 相差 ${gap} 个半音，按拼写是 ${intervalTitle(namedInterval(pitch(root), pitch(result), key))}。`
-  }
-  return `${here}。与根音 ${shown(pitch(root), key, content)} 相差 ${gap} 个半音，构成${kind}。`
+function MasteryCheck({ lesson, content }: { lesson: Lesson; content: Course }) {
+  const { progress, save } = useMusic()
+  const [mastery, setMastery] = useState<Mastery>('understand')
+  const [failed, setFailed] = useState(false)
+  return <>
+    <div className="rule-heading"><h2>掌握检查 · {labels[mastery]}</h2><span>5 / 5</span></div>
+    <QuizBlock key={mastery} title={labels[mastery]} questions={content.check[mastery]} content={content}
+      onDone={score => {
+        const passed = score >= Math.ceil(content.check[mastery].length * 0.6)
+        const previous = progress.mastery[lesson.id]
+        const record = {
+          understand: previous?.understand ?? false,
+          apply: previous?.apply ?? false,
+          transfer: previous?.transfer ?? false,
+        }
+        record[mastery] = passed
+        const nextMastery = mastery === 'understand' ? 'apply' : mastery === 'apply' ? 'transfer' : undefined
+        if (nextMastery) {
+          save({ mastery: { ...progress.mastery, [lesson.id]: record }, scores: { ...progress.scores, [lesson.id]: score } })
+          setMastery(nextMastery)
+          return
+        }
+        const completed = new Set(progress.completed)
+        if (record.understand && record.apply) completed.add(lesson.id)
+        else setFailed(true)
+        save({
+          mastery: { ...progress.mastery, [lesson.id]: record },
+          scores: { ...progress.scores, [lesson.id]: score },
+          completed: [...completed],
+        })
+      }} />
+    {progress.completed.includes(lesson.id) && <Finish lesson={lesson} />}
+    {failed && <p className="wrong">理解与应用尚未同时达标。请重做本课，并按错因把对应步骤再练一遍。</p>}
+  </>
 }
 
-function need(step: Step, key: Key, content: Course) {
-  if (step.semitones === 1) return '本步要找半音，也就是相差 1 品或对应的相邻弦位置。'
-  if (step.semitones === 2) return '本步要找全音，也就是相差 2 个半音。'
-  if (step.semitones === 0) return '本步要找与根音相同音高的另一个位置。'
-  if (step.interval) return `本步要找 ${intervalTitle(step.interval)}。`
-  return `请点${locationName(step.target)}，目标音是 ${shown(pitch(step.target), key, content)}。`
+function Finish({ lesson }: { lesson: Lesson }) {
+  const { progress } = useMusic()
+  const next = nextAfter(lesson, gateOf(progress))
+  return <div className="row">
+    <Link className="primary" to={next?.path ?? '/learn'}>{next ? `继续 · ${next.title}` : '查看课程目录'} →</Link>
+  </div>
 }
 
-function Quiz({ lesson, content }: { lesson: Lesson; content: Course }) {
-  const { progress, save, play, patch, music, audio } = useMusic()
-  const [questions, setQuestions] = useState(() => drawQuiz(content.questions))
+function QuizBlock({ title, questions, content, onDone, adaptive }: {
+  title: string
+  questions: Question[]
+  content?: Course
+  onDone: (score: number) => void
+  adaptive?: boolean
+}) {
+  const { play, patch, audio } = useMusic()
+  const [queue, setQueue] = useState(questions)
   const [index, setIndex] = useState(0)
   const [score, setScore] = useState(0)
+  const [tries, setTries] = useState(0)
   const [choice, setChoice] = useState('')
-  const q = questions[index]
-  const done = choice && index === 4
-  const next = catalog.find(l => l.id !== lesson.id && !progress.completed.includes(l.id) && available(l, progress.completed, progress.diagnosed))
-  const correct = choice === q.answer
-  const spellC = pairC(content)
-  const max = content.max ?? 12
+  const [spell, setSpell] = useState<string[]>([])
+  const [picked, setPicked] = useState<Position[]>([])
+  const [settled, setSettled] = useState(false)
+  const [correct, setCorrect] = useState(false)
+  const q = queue[index]
+  const concert = content?.concert
+  const fretboard = content?.fretboard
   useEffect(() => {
-    if (!q.notes) return
-    patch({ selection: q.notes ?? [], key: keys[0] })
-    if (q.listen && q.notes) play(q.notes, q.listen)
-  }, [q])
-  function answer(value: string) {
-    if (choice) return
-    setChoice(value)
-    const total = score + Number(value === q.answer)
-    setScore(total)
-    if (value !== q.answer && (q.notes || q.note)) {
-      const notes = q.notes ?? (q.note ? [q.note] : [])
+    setSpell([])
+    setPicked([])
+    setChoice('')
+    setTries(0)
+    setSettled(false)
+    setCorrect(false)
+    const notes = playable(q)
+    if (notes.length) {
       patch({ selection: notes })
-      play(notes, q.listen ?? (notes.length > 1 ? 'arpeggio' : 'single'))
+      if (q.listen) play(notes, q.listen)
+    } else if (q.staff?.length) {
+      patch({ selection: q.staff.map(tone => voice(tone.midi)) })
     }
-    if (index === 4) {
-      const completed = new Set(progress.completed)
-      if (total >= 4) completed.add(lesson.id)
-      save({ completed: [...completed], scores: { ...progress.scores, [lesson.id]: total } })
+  }, [q])
+  function grade(value: string, positions = picked) {
+    if (settled) return
+    const ok = matches(q, value, positions)
+    setChoice(value || '未完成')
+    if (!ok && tries === 0) {
+      setTries(1)
+      return
+    }
+    setSettled(true)
+    setCorrect(ok)
+    setScore(prev => prev + Number(ok))
+    if (!ok) {
+      const notes = playable(q)
+      if (notes.length) {
+        patch({ selection: notes })
+        play(notes, q.listen ?? (notes.length > 1 ? 'arpeggio' : 'single'))
+      }
+      if (adaptive) {
+        const extra = questions[Math.max(0, questions.indexOf(q) - 1)] ?? questions[0]
+        if (extra.prompt !== q.prompt) setQueue(prev => [...prev, extra])
+      }
     }
   }
+  function pick(p: Position) {
+    if (settled) return
+    const next = picked.some(item => id(item) === id(p)) ? picked.filter(item => id(item) !== id(p)) : [...picked, p]
+    setPicked(next)
+    patch({ selection: next })
+    play(next, next.length > 1 ? 'arpeggio' : 'single')
+  }
+  const firstMiss = tries === 1 && !settled && !!choice
+  const last = index === queue.length - 1
   return <section>
-    <div className="rule-heading"><h2>即时小测 · {index + 1} / 5</h2><span>答对 4 题通过</span></div>
+    <div className="rule-heading"><h2>{title} · {index + 1} / {queue.length}</h2></div>
     <p className="instruction">{q.prompt}</p>
     {q.listen && <div className="row">
-      <Action onClick={() => q.notes && play(q.notes, q.listen)}>再听一次</Action>
-      {audio.sampleStatus === 'error' && <span>采样暂不可用，请看谱作答。</span>}
+      <Action onClick={() => play(playable(q), q.listen!)}>再听一次</Action>
+      {audio.sampleStatus === 'error' && <span>采样暂不可用，请看谱或按音名作答。</span>}
     </div>}
-    {(q.staff || q.listen && (choice || audio.sampleStatus === 'error')) && q.notes && <Score readOnly cSolfege={spellC} />}
-    {q.notes && !q.staff && !q.listen && <Fretboard locked max={Math.max(max, ...q.notes.map(n => n.fret))} marks={q.notes} showNames cSolfege={spellC} />}
-    <div className="row options">
-      {q.options.map(option => <Action key={option} selected={option === choice} disabled={!!choice}
-        className={choice && option === q.answer ? 'correct-option' : option === choice ? 'wrong-option' : ''}
-        onClick={() => answer(option)}>
-        {option === choice && '已选 '}{option}{choice && option === q.answer && ' ✓'}
-      </Action>)}
-    </div>
-    {choice && <div aria-live="polite">
-      <p className={correct ? 'right' : 'wrong'}>{correct ? '✓ 正确。' : `答错了。你选了 ${choice}，应选 ${q.answer}。`}{q.why}</p>
-      {!correct && q.notes && <><Fretboard locked max={Math.max(max, ...q.notes.map(n => n.fret))} target={q.note} marks={q.notes} showNames cSolfege={spellC} />
-        <p>正确位置：{q.notes.map(p => `${locationName(p)} · ${shown(pitch(p), music.key, content)}`).join('　/　')}</p></>}
-      {!correct && !q.notes && q.note && <><Fretboard locked max={q.note.fret || 0} target={q.note} showNames={false} cSolfege={spellC} />
-        <p>正确位置：{locationName(q.note)} · {shown(pitch(q.note), music.key, content)}</p></>}
-      {done ? <>
-        <h2>本次答对 {score} / 5 题 · {score >= 4 ? '已通过' : '未通过'}</h2>
-        <div className="row">
-          {score >= 4 && <Link className="primary" to={next?.path ?? '/learn'}>
-            {next ? `继续学习 · ${next.title}` : '查看课程目录'} →</Link>}
-          <Action className={score < 4 ? 'primary' : ''} onClick={() => {
-            setQuestions(drawQuiz(content.questions))
-            setScore(0)
-            setIndex(0)
-            setChoice('')
-          }}>重新测验</Action>
-        </div>
-      </> : <Action className="primary" onClick={() => { setChoice(''); setIndex(index + 1) }}>下一题 →</Action>}
+    {concert && !!q.staff?.length && <ConcertScore tones={q.staff} keySig={q.key} />}
+    {fretboard && <>
+      <Fretboard max={content?.max ?? 12} showNames onPick={q.pick || q.picks ? pick : undefined} marks={q.pick || q.picks ? picked : q.notes} />
+      <Selection />
+      {(q.pick || q.picks) && !settled && <Action className="primary" onClick={() => grade(q.answer, picked)}>核对该位置</Action>}
+    </>}
+    {q.spell ? <SpellPad count={q.spell} value={spell} change={setSpell} disabled={settled} submit={() => grade(spell.join('–'))} />
+      : !q.pick && !q.picks && <div className="row options">
+        {q.options.map(option => <Action key={option} selected={option === choice} disabled={settled}
+          className={settled && option === q.answer ? 'correct-option' : option === choice && settled ? 'wrong-option' : ''}
+          onClick={() => grade(option)}>
+          {option === choice && '已选 '}{option}{settled && option === q.answer && ' ✓'}
+        </Action>)}
+      </div>}
+    {(firstMiss || settled) && <div aria-live="polite">
+      {firstMiss
+        ? <p className="wrong">再试一次。{q.miss ?? '回到定义，按步骤重算，先不要看最终答案。'}</p>
+        : <p className={correct ? 'right' : 'wrong'}>{correct ? '✓ 正确。' : '这一步还没有完成。'}{q.why}</p>}
+      {firstMiss
+        ? <Action className="primary" onClick={() => { setChoice(''); setSpell([]); setPicked([]) }}>重新作答</Action>
+        : last
+          ? <><h2>本段完成 {score} / {queue.length}</h2><Action className="primary" onClick={() => onDone(score)}>继续 →</Action></>
+          : <Action className="primary" onClick={() => setIndex(index + 1)}>下一题 →</Action>}
     </div>}
   </section>
+}
+
+function SpellPad({ count, value, change, disabled, submit }: {
+  count: number; value: string[]; change: (value: string[]) => void; disabled: boolean; submit: () => void
+}) {
+  const [acc, setAcc] = useState('')
+  function writeLetter(letter: string) {
+    if (disabled || value.length >= count) return
+    change([...value, `${letter}${acc}`])
+    setAcc('')
+  }
+  function writeAcc(next: string) {
+    if (disabled) return
+    if (value.length) {
+      const last = value[value.length - 1]
+      change([...value.slice(0, -1), `${last[0]}${next}`])
+    }
+    setAcc(next)
+  }
+  return <div className="spell">
+    <div className="row written">
+      <p>已写　{value.join('–') || '尚未拼写'}</p>
+      <Action label="回退" disabled={disabled || !value.length} onClick={() => change(value.slice(0, -1))}><Delete size={16} /></Action>
+    </div>
+    <div className="row options">{letters.map(item =>
+      <Action key={item} disabled={disabled || value.length >= count} onClick={() => writeLetter(item)}>{item}</Action>)}</div>
+    <div className="row options">{accidentals.map(item =>
+      <Action key={item || 'nat'} selected={acc === item} disabled={disabled} onClick={() => writeAcc(item)}>{item || '还原'}</Action>)}</div>
+    <div className="row">
+      <Action className="primary" disabled={disabled || value.length !== count} onClick={submit}>提交拼写</Action>
+    </div>
+  </div>
+}
+
+function Exam({ kind, stage, unitId }: { kind: 'unit' | 'stage'; stage: number; unitId?: string }) {
+  const { progress, save } = useMusic()
+  const questions = kind === 'unit' ? unitTests[unitId!] : stageTests[stage]
+  const unit = units.find(item => item.id === unitId)
+  const title = kind === 'unit' ? `${unit?.title}模块测验` : `阶段 ${stage} 最终测试`
+  const gate = gateOf(progress)
+  const ready = kind === 'unit' ? !!unit && unitReady(unit, gate) : stageTestReady(stage, gate)
+  const [result, setResult] = useState<number>()
+  if (!questions) return <Unavailable title={title} />
+  if (!ready) return <Unavailable title={title} reason="请先完成本范围的全部课程。"
+    start={() => save({ opened: openKeys(progress, kind === 'unit' ? [unitId!, `stage:${stage}`] : [`${stage}.test`, `stage:${stage}`]) })} />
+  const pass = Math.ceil(questions.length * 0.7)
+  const passed = kind === 'unit' ? progress.unitsPassed.includes(unitId!) : progress.stagesPassed.includes(stage)
+  return <>
+    <div className="kicker"><Link to={`/learn/${stage}`}>阶段 {stage}</Link>　/　{title}</div>
+    <h1>{title}</h1>
+    {result === undefined && <QuizBlock title={title} questions={questions}
+      content={{ concert: stage === 0, fretboard: stage === 1, max: 12 } as Course}
+      onDone={score => {
+        setResult(score)
+        const next = { scores: { ...progress.scores, [kind === 'unit' ? unitId! : `${stage}.test`]: score } }
+        if (score >= pass) {
+          if (kind === 'unit') save({ ...next, unitsPassed: [...new Set([...progress.unitsPassed, unitId!])] })
+          else save({ ...next, stagesPassed: [...new Set([...progress.stagesPassed, stage])] })
+        } else save(next)
+      }} />}
+    {result !== undefined && <p className={result >= pass ? 'right' : 'wrong'}>
+      本次答对 {result} / {questions.length} 题 · {result >= pass ? '已通过' : '未通过'}
+    </p>}
+    {passed && <p className="right">已通过。<Link to="/learn">返回目录 →</Link></p>}
+  </>
 }

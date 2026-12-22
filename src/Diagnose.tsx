@@ -8,48 +8,57 @@ export function Diagnose() {
   const { progress, save } = useMusic()
   const [index, setIndex] = useState(0)
   const [choice, setChoice] = useState('')
+  const [tries, setTries] = useState(0)
+  const [settled, setSettled] = useState(false)
   const [score, setScore] = useState(0)
-  const [missed, setMissed] = useState<string[]>([])
+  const [missed, setMissed] = useState<number[]>([])
   const item = diagnoseBank[index]
-  const done = !!choice && index === diagnoseBank.length - 1
-  const passed = score >= 4
+  const firstMiss = tries === 1 && !settled && !!choice
+  const done = settled && index === diagnoseBank.length - 1
   function answer(value: string) {
-    if (choice) return
+    if (settled) return
     setChoice(value)
+    if (value !== item.answer && tries === 0) {
+      setTries(1)
+      return
+    }
     const correct = value === item.answer
-    const total = score + Number(correct)
-    setScore(total)
-    if (!correct) setMissed(prev => [...prev, item.skill])
-    if (index === diagnoseBank.length - 1 && total >= 4) save({ diagnosed: true })
+    setSettled(true)
+    setScore(score + Number(correct))
+    const nextMissed = correct ? missed : [...missed, index]
+    if (!correct) setMissed(nextMissed)
+    if (index === diagnoseBank.length - 1) save({ diagnosed: true, diagnosisMissed: nextMissed })
   }
   return <>
-    <div className="kicker"><Link to="/learn/0">阶段 0</Link>　/　基础诊断</div>
-    <h1>阶段 0 基础诊断</h1>
-    <p>用少量题目检查音程、和弦拼写、七和弦、转位与调内和弦。通过后可以从阶段 1 开始；未通过则先补阶段 0。</p>
-    {progress.diagnosed && <p className="right">此前诊断已通过。可以进入阶段 1，或继续补阶段 0。</p>}
-    <div className="rule-heading"><h2>诊断 · {index + 1} / {diagnoseBank.length}</h2><span>答对 4 题通过</span></div>
-    <p className="instruction">{item.skill}　{item.prompt}</p>
+    <div className="kicker"><Link to="/learn/0">阶段 0</Link>　/　入学诊断</div>
+    <h1>阶段 0 入学诊断</h1>
+    <p>6 道题，不查资料。答错不会影响后续学习，也不会直接跳过阶段 0。诊断后从第 1 课开始。</p>
+    {progress.diagnosed && <p className="right">此前已完成诊断。可从第 1 课继续，或按薄弱项复习。</p>}
+    <div className="rule-heading"><h2>诊断 · {index + 1} / {diagnoseBank.length}</h2><span>记录薄弱项</span></div>
+    <p className="instruction">{item.prompt}</p>
     <div className="row options">
-      {item.options.map(option => <Action key={option} selected={option === choice} disabled={!!choice}
-        className={choice && option === item.answer ? 'correct-option' : option === choice ? 'wrong-option' : ''}
+      {item.options.map(option => <Action key={option} selected={option === choice} disabled={settled}
+        className={settled && option === item.answer ? 'correct-option' : option === choice && settled ? 'wrong-option' : ''}
         onClick={() => answer(option)}>
-        {option === choice && '已选 '}{option}{choice && option === item.answer && ' ✓'}
+        {option === choice && '已选 '}{option}{settled && option === item.answer && ' ✓'}
       </Action>)}
     </div>
-    {choice && <div aria-live="polite">
-      <p className={choice === item.answer ? 'right' : 'wrong'}>
-        {choice === item.answer ? '✓ 正确。' : `答错了。你选了 ${choice}，应选 ${item.answer}。`}{item.why}
-      </p>
-      {done ? <>
-        <h2>本次答对 {score} / {diagnoseBank.length} 题 · {passed ? '已通过' : '未通过'}</h2>
-        {!passed && missed.length > 0 && <p>需要补齐：{missed.join('、')}。</p>}
-        <div className="row">
-          {passed
-            ? <Link className="primary" to="/learn/1/1">开始阶段 1 · 定弦与空弦 →</Link>
-            : <Link className="primary" to="/learn/0/1">先补阶段 0 →</Link>}
-          <Action onClick={() => { setIndex(0); setChoice(''); setScore(0); setMissed([]) }}>重新诊断</Action>
-        </div>
-      </> : <Action className="primary" onClick={() => { setChoice(''); setIndex(index + 1) }}>下一题 →</Action>}
+    {(firstMiss || settled) && <div aria-live="polite">
+      {firstMiss
+        ? <p className="wrong">再试一次。{item.miss}</p>
+        : <p className={choice === item.answer ? 'right' : 'wrong'}>
+          {choice === item.answer ? '✓ 正确。' : '这一题还没有完成。'}{item.why}
+        </p>}
+      {firstMiss
+        ? <Action className="primary" onClick={() => setChoice('')}>重新作答</Action>
+        : done ? <>
+          <h2>本次答对 {score} / {diagnoseBank.length} 题</h2>
+          {missed.length > 0 && <p>需要留意：{[...new Set(missed.map(i => diagnoseBank[i].skill))].join('、')}。</p>}
+          <div className="row">
+            <Link className="primary" to="/learn/0/1">从第 1 课开始 →</Link>
+            <Action onClick={() => { setIndex(0); setChoice(''); setTries(0); setSettled(false); setScore(0); setMissed([]) }}>重新诊断</Action>
+          </div>
+        </> : <Action className="primary" onClick={() => { setChoice(''); setTries(0); setSettled(false); setIndex(index + 1) }}>下一题 →</Action>}
     </div>}
   </>
 }

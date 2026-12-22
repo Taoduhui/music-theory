@@ -140,9 +140,47 @@ export function label(midi: number, key: Key, mode: DisplayMode, root: number, o
 export const chordSteps = {
   major: [0, 4, 7], minor: [0, 3, 7], diminished: [0, 3, 6], augmented: [0, 4, 8],
   dominant7: [0, 4, 7, 10], major7: [0, 4, 7, 11], minor7: [0, 3, 7, 10],
-  diminished7: [0, 3, 6, 9], halfDiminished7: [0, 3, 6, 10],
+  diminished7: [0, 3, 6, 9], halfDiminished7: [0, 3, 6, 10], minorMajor7: [0, 3, 7, 11],
 }
 export const chord = (root: number, quality: keyof typeof chordSteps) => chordSteps[quality].map(n => root + n)
+export const chordTitles = {
+  major: '大三和弦', minor: '小三和弦', diminished: '减三和弦', augmented: '增三和弦',
+  major7: '大七和弦', dominant7: '属七和弦', minor7: '小七和弦',
+  halfDiminished7: '半减七和弦', diminished7: '减七和弦', minorMajor7: '小大七和弦',
+} as const
+export type ChordQuality = keyof typeof chordSteps
+export type ScaleForm = 'major' | 'natural' | 'harmonic' | 'melodic'
+
+function raiseName(name: string) {
+  const letter = name[0]
+  const target = noteValue(name) + 1
+  let diff = ((target - naturals[letterIndex(letter)]) % 12 + 12) % 12
+  if (diff > 6) diff -= 12
+  return letter + accidental(diff)
+}
+
+export function scaleNotes(tonic: string, form: ScaleForm) {
+  if (form === 'major') return scale({ tonic, mode: 'major' })
+  const notes = scale({ tonic, mode: 'minor' })
+  if (form === 'natural') return notes
+  const raised = notes.map((name, i) => (form === 'harmonic' ? i === 6 : i >= 5) ? raiseName(name) : name)
+  return raised
+}
+
+export function spellChord(root: string, quality: ChordQuality) {
+  const start = letterIndex(root)
+  const rootValue = noteValue(root)
+  return chordSteps[quality].map((offset, i) => {
+    const letter = letters[(start + i * 2) % 7]
+    let diff = ((rootValue + offset - naturals[letterIndex(letter)]) % 12 + 12) % 12
+    if (diff > 6) diff -= 12
+    return letter + accidental(diff)
+  })
+}
+
+export function chordText(root: string, quality: ChordQuality) {
+  return spellChord(root, quality).join('–')
+}
 
 export function diatonicChords(key: Key) {
   const notes = scale(key)
@@ -182,4 +220,29 @@ export function arrange(pitches: number[], start: number): Position[] | null {
     if (result) return result
   }
   return null
+}
+
+export function midiOf(name: string, oct: number) {
+  return noteValue(name) + (oct + 1) * 12
+}
+
+export function voice(midi: number): Position {
+  return places(midi, 19)[0] ?? { string: 1, fret: Math.max(0, Math.min(19, midi - 64)) }
+}
+
+export function spelledInterval(from: string, to: string) {
+  let number = letterIndex(to) - letterIndex(from) + 1
+  let semis = noteValue(to) - noteValue(from)
+  if (number <= 0) number += 7
+  if (semis < 0) semis += 12
+  const simple = ((number - 1) % 7) + 1
+  const relative = semis
+  const quality = perfectSimple.has(simple)
+    ? relative === perfectSpan[simple] ? '纯' : relative === perfectSpan[simple] + 1 ? '增' : relative === perfectSpan[simple] - 1 ? '减' : relative > perfectSpan[simple] ? '倍增' : '倍减'
+    : relative === majorSpan[simple] ? '大' : relative === majorSpan[simple] - 1 ? '小' : relative === majorSpan[simple] + 1 ? '增' : relative === majorSpan[simple] - 2 ? '减' : relative > majorSpan[simple] ? '倍增' : '倍减'
+  return quality + degreeName[number - 1]
+}
+
+export function fifths() {
+  return ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'D♭', 'A♭', 'E♭', 'B♭', 'F']
 }

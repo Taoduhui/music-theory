@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { sequence, sources } from './audio'
-import { catalog, courses, drawQuiz, modules, resumeLesson } from './courses'
+import { catalog, courses, lessonQuestions, modules, resumeLesson } from './courses'
 import { diagnoseBank } from './diagnosis'
 import { pieces } from './repertoire'
 import {
   arrange, candidates, chord, consonance, cSolfege, diatonicChords, frets, fullName, invertName, keys, label,
-  namedInterval, noteValue, openStrings, pc, pitch, places, scale, signature, spell, strings, sung, withCSolfege,
+  namedInterval, noteValue, openStrings, pc, pitch, places, scale, scaleNotes, signature, spell, spellChord, spelledInterval, strings, sung, withCSolfege,
 } from './theory'
 
 const [C, Am, G] = keys
@@ -51,7 +51,16 @@ describe('调性与指板', () => {
     expect(sung('F♯')).toBe('F♯ ♯fa')
     expect(sung('G♭4')).toBe('G♭4 ♭sol')
     expect(chord(60, 'dominant7')).toEqual([60, 64, 67, 70])
+    expect(chord(60, 'minorMajor7')).toEqual([60, 63, 67, 71])
+    expect(spellChord('C', 'minor')).toEqual(['C', 'E♭', 'G'])
+    expect(spellChord('C', 'diminished7')).toEqual(['C', 'E♭', 'G♭', 'B♭♭'])
+    expect(spellChord('G', 'dominant7')).toEqual(['G', 'B', 'D', 'F'])
+    expect(scaleNotes('A', 'harmonic')).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G♯'])
+    expect(scaleNotes('A', 'melodic')).toEqual(['A', 'B', 'C', 'D', 'E', 'F♯', 'G♯'])
     expect(diatonicChords(C).map(c => c.roman)).toEqual(['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'])
+    expect(spelledInterval('C', 'F♯')).toBe('增四')
+    expect(spelledInterval('C', 'E♭')).toBe('小三')
+    expect(spelledInterval('C', 'D♯')).toBe('增二')
   })
   it('orders unisons by position and assigns distinct strings with a seven-fret fallback', () => {
     expect(candidates(64, 5)[0]).toEqual({ string: 2, fret: 5 })
@@ -84,6 +93,8 @@ describe('采样映射与播放顺序', () => {
 })
 
 describe('课程路径', () => {
+  const gate = (completed: string[] = [], unitsPassed: string[] = [], stagesPassed: number[] = [], opened: string[] = []) =>
+    ({ completed, unitsPassed, stagesPassed, opened })
   it('lists eleven stages with goals, practice and pass criteria', () => {
     expect(modules).toHaveLength(11)
     expect(modules.map(stage => stage.title)).toEqual([
@@ -98,35 +109,51 @@ describe('课程路径', () => {
       expect(stage.pass.length).toBeGreaterThan(0)
       expect(stage.lessons.length).toBeGreaterThan(0)
     }
+    expect(modules[0].lessons).toHaveLength(14)
+    expect(modules[1].lessons).toHaveLength(18)
     expect(catalog[0]).toMatchObject({ id: '0.1', path: '/learn/0/1' })
-    expect(catalog.find(lesson => lesson.id === '1.1')?.title).toBe('定弦与空弦')
+    expect(catalog.find(lesson => lesson.id === '1.1')?.title).toBe('标准调弦与空弦音')
+    expect(catalog.find(lesson => lesson.id === '0.14')?.title).toBe('七和弦综合训练')
+    expect(['0.9', '0.12', '1.8', '1.18'].every(id => courses[id])).toBe(true)
+    expect(courses['0.9']?.guided.some(q => /大三和弦由哪些音/.test(q.prompt))).toBe(true)
+    expect(courses['0.12']?.text).toMatch(/七和弦/)
   })
-  it('draws five distinct answerable questions per open lesson', () => {
+  it('gives every lesson a five-part loop with answerable items', () => {
     for (const course of Object.values(courses)) {
-      const questions = drawQuiz(course!.questions)
-      expect(questions).toHaveLength(5)
-      expect(new Set(questions.map(q => q.prompt)).size).toBe(5)
-      for (const q of questions) expect(q.options).toContain(q.answer)
+      const questions = lessonQuestions(course!)
+      expect(course!.guided.length).toBeGreaterThan(0)
+      expect(course!.practice.length).toBeGreaterThan(0)
+      expect(course!.apply.length).toBeGreaterThan(0)
+      expect(course!.check.understand.length).toBeGreaterThan(0)
+      for (const q of questions) {
+        if (q.spell || q.pick || q.picks) expect(q.answer.length).toBeGreaterThan(0)
+        else expect(q.options).toContain(q.answer)
+      }
     }
   })
   it('resumes only unfinished lessons, never a tool', () => {
-    expect(resumeLesson('/lab/staff', ['0.1'])?.id).toBe('0.2')
-    expect(resumeLesson('/learn/0/4', [])?.id).toBe('0.4')
-    expect(resumeLesson('/learn/0/4', ['0.4'])?.id).toBe('0.1')
-    expect(resumeLesson('/learn/0/4', ['0.1', '0.2', '0.3', '0.4'])?.id).toBe('1.1')
+    expect(resumeLesson('/lab/staff', gate(['0.1']))?.id).toBe('0.2')
+    expect(resumeLesson('/learn/0/4', gate())?.id).toBe('0.1')
+    expect(resumeLesson('/learn/0/4', gate(['0.1', '0.2', '0.3'], ['0.1']))?.id).toBe('0.4')
+    expect(resumeLesson('/learn/0/2', gate(['0.1', '0.2']))?.path).toBe('/learn/0/unit/0.1')
   })
-  it('covers the five diagnosis skills and a stage 1 analysis piece', () => {
-    expect(new Set(diagnoseBank.map(item => item.skill))).toEqual(
-      new Set(['音程', '和弦拼写', '七和弦', '转位', '调内和弦']),
-    )
-    expect(diagnoseBank.length).toBeGreaterThanOrEqual(5)
+  it('covers the six diagnosis items and a stage 1 analysis piece', () => {
+    expect(diagnoseBank).toHaveLength(6)
+    expect(diagnoseBank.map(item => item.answer)).toEqual(['增四度', 'G♯', 'D 减三和弦', 'G 属七和弦', '第一转位', '同音异名'])
     expect(pieces[0]?.title).toMatch(/Carcassi/)
     expect(pieces[0]?.measures.length).toBeGreaterThanOrEqual(4)
     expect(pieces[0]?.analysis[1]?.length).toBeGreaterThan(0)
   })
-  it('opens stage 1 after stage 0 lessons or a passed diagnosis', () => {
-    expect(resumeLesson('', ['0.1', '0.2', '0.3', '0.4'])?.id).toBe('1.1')
-    expect(resumeLesson('', [], true)?.id).toBe('0.1')
-    expect(resumeLesson('/learn/1/1', [], true)?.id).toBe('1.1')
+  it('opens stage 1 only after the stage 0 final test', () => {
+    expect(resumeLesson('', gate(['0.1', '0.2', '0.3', '0.4'], ['0.1']))?.id).toBe('0.5')
+    expect(resumeLesson('', gate(
+      Array.from({ length: 14 }, (_, i) => `0.${i + 1}`),
+      ['0.1', '0.2', '0.3', '0.4', '0.5'],
+    ))?.path).toBe('/learn/0/test')
+    expect(resumeLesson('', gate(
+      Array.from({ length: 14 }, (_, i) => `0.${i + 1}`),
+      ['0.1', '0.2', '0.3', '0.4', '0.5'],
+      [0],
+    ))?.id).toBe('1.1')
   })
 })

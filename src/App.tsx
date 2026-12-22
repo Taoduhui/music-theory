@@ -4,7 +4,7 @@ import { AudioLines, BookOpen, ChartNoAxesColumn, LibraryBig, Music2, PanelsTopL
 import { Toolbar } from './controls'
 import { practices } from './courses'
 import { Lab, Tools, Unavailable } from './Lab'
-import { LessonPage } from './Lesson'
+import { LessonPage, UnitPage } from './Lesson'
 import { Diagnose } from './Diagnose'
 import { About, Directory, Home } from './Pages'
 import { useMusic } from './state'
@@ -22,7 +22,7 @@ export function App() {
   const { pathname } = useLocation()
   const { progress, storageError } = useMusic()
   const lab = (pathname === '/lab/fretboard' && progress.guided.includes('1.1'))
-    || (pathname === '/lab/staff' && progress.guided.includes('1.3'))
+    || (pathname === '/lab/staff' && progress.guided.includes('0.1'))
   useEffect(() => { document.querySelector('main')!.scrollTop = 0 }, [pathname])
   return <>
     <header>
@@ -43,6 +43,7 @@ export function App() {
             <Route path="/learn" element={<Directory />} />
             <Route path="/learn/:moduleId" element={<Directory />} />
             <Route path="/learn/0/diagnose" element={<Diagnose />} />
+            <Route path="/learn/:moduleId/unit/:unitId" element={<UnitPage />} />
             <Route path="/learn/:moduleId/:lessonId" element={<LessonPage />} />
             <Route path="/lab" element={<Tools />} />
             <Route path="/lab/:slug" element={<Lab />} />
