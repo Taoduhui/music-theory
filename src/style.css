@@ -269,7 +269,7 @@ article a { text-decoration: underline; text-underline-offset: 4px; }
 .spell .written { margin-block: 0 8px; }
 .spell .written p { margin: 0; }
 .spell .written .action { min-width: 38px; padding-inline: 10px; }
-.score.concert svg { max-height: 220px; }
+.score.concert svg { max-height: 280px; }
 .instruction, .goal { font-size: 18px; font-weight: bold; }
 .goal { color: var(--brown); }
 .instruction small { margin-left: 16px; }

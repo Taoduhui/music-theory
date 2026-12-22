@@ -140,7 +140,8 @@ export function ConcertScore({ tones, keySig }: { tones: StaffTone[]; keySig?: K
   const scaleNotes = scale(key)
   const first = 105 + Math.abs(count) * 14
   const width = Math.max(390, first + Math.max(1, tones.length) * 70)
-  const concertBottom = top + 48
+  const concertTop = 56
+  const concertBottom = concertTop + 48
   const accidentals = new Map<number, string>()
   const positions = tones.map((tone, i) => {
     const x = first + (width - first - 30) * (i + 0.5) / Math.max(1, tones.length)
@@ -151,10 +152,16 @@ export function ConcertScore({ tones, keySig }: { tones: StaffTone[]; keySig?: K
     const mark = prior !== name ? marks[name.slice(1)] ?? marks[name.slice(1, 2)] ?? '' : ''
     accidentals.set(line, name)
     const ledgers = []
-    for (let l = top - 12; l >= y; l -= 12) ledgers.push(l)
+    for (let l = concertTop - 12; l >= y; l -= 12) ledgers.push(l)
     for (let l = concertBottom + 12; l <= y; l += 12) ledgers.push(l)
     return { x, y, tone, mark, ledgers }
   })
+  const ink = [
+    concertTop - 28, concertBottom + 24,
+    ...positions.flatMap(({ y, mark, ledgers }) => [y - 36, y + 12, ...ledgers, ...(mark ? [y - 22, y + 18] : [])]),
+  ]
+  const viewTop = Math.min(...ink) - 8
+  const viewHeight = Math.max(...ink) - viewTop + 8
   const sounding = (tone: StaffTone) => hearing.includes(tone.midi) && audio.playing.includes(id(voice(tone.midi)))
   function hear(tone: StaffTone) {
     setHearing([tone.midi])
@@ -166,13 +173,13 @@ export function ConcertScore({ tones, keySig }: { tones: StaffTone[]; keySig?: K
   }
   return <div className="score concert">
     <div className="score-scroll">
-      <svg viewBox={`0 0 ${width} 180`} aria-label="五线谱">
-        {Array.from({ length: 5 }, (_, i) => <path key={i} d={`M10 ${top + 12 * i}H${width - 10}`} stroke="currentColor" />)}
-        {[10, width - 10].map(x => <path key={x} d={`M${x} ${top}V${concertBottom}`} stroke="currentColor" strokeWidth="2" />)}
+      <svg viewBox={`0 ${viewTop} ${width} ${viewHeight}`} aria-label="五线谱">
+        {Array.from({ length: 5 }, (_, i) => <path key={i} d={`M10 ${concertTop + 12 * i}H${width - 10}`} stroke="currentColor" />)}
+        {[10, width - 10].map(x => <path key={x} d={`M${x} ${concertTop}V${concertBottom}`} stroke="currentColor" strokeWidth="2" />)}
         <text className="glyph" x="20" y={concertBottom - 12}>{'\uE050'}</text>
         {keyY.slice(0, Math.abs(count)).map((step, i) => <text key={i} className="glyph"
-          x={63 + i * 14} y={top + step * 6}>{marks[count > 0 ? '♯' : '♭']}</text>)}
-        {!tones.length && <text x={first} y="150">本课用五线谱对照音名与音程。</text>}
+          x={63 + i * 14} y={concertTop + step * 6}>{marks[count > 0 ? '♯' : '♭']}</text>)}
+        {!tones.length && <text x={first} y={concertBottom + 8}>本课用五线谱对照音名与音程。</text>}
         {positions.map(({ x, y, tone, mark, ledgers }) =>
           <g key={`${tone.midi}-${tone.name}-${x}`}>
             {ledgers.map(l => <path key={l} d={`M${x - 12} ${l}h24`} stroke="currentColor" />)}
