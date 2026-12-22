@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { chordHold } from './audio'
 import { Action } from './controls'
 import { useMusic } from './state'
 import { candidates, enharmonics, fullName, id, letterIndex, locationName, octave, pc, pitch, scale, signature, spell, voice, withCSolfege, type Key, type Position } from './theory'
@@ -9,15 +10,15 @@ const tab = 232
 const bottom = top + 48
 const marks: Record<string, string> = { '♯': '\uE262', '♭': '\uE260', '': '\uE261', '♯♯': '\uE263', '♭♭': '\uE264' }
 
-function SymbolTarget({ x, y, active, name, click, children }: {
-  x: number; y: number; active: boolean; name: string; click?: () => void; children: ReactNode
+function SymbolTarget({ x, y, active, name, click, hit, children }: {
+  x: number; y: number; active: boolean; name: string; click?: () => void; hit?: number; children: ReactNode
 }) {
   return <g transform={`translate(${x}, ${y})`} className={`symbol ${active ? 'active' : ''}`}
     role={click ? 'button' : undefined} tabIndex={click ? 0 : undefined} aria-label={name}
     onClick={click} onKeyDown={e => {
       if (click && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); click() }
     }}>
-    <rect x="-16" y="-16" width="32" height="32" fill="transparent" />
+    <rect x={hit ? -hit : -16} y={hit ? -hit / 2 : -16} width={hit ? hit * 2 : 32} height={hit ?? 32} fill="transparent" />
     {children}
   </g>
 }
@@ -131,46 +132,97 @@ export function Score({ readOnly = false, cSolfege = false }: { readOnly?: boole
   </div>
 }
 
-export function ConcertScore({ tones, keySig }: { tones: StaffTone[]; keySig?: Key }) {
-  const { play, audio } = useMusic()
+function staffY(tone: StaffTone, concertBottom: number) {
+  const line = octave(tone.midi, tone.name) * 7 + letterIndex(tone.name)
+  return concertBottom - (line - 30) * 6
+}
+
+function ledgersFor(y: number, concertTop: number, concertBottom: number) {
+  const ledgers = []
+  for (let l = concertTop - 12; l >= y; l -= 12) ledgers.push(l)
+  for (let l = concertBottom + 12; l <= y; l += 12) ledgers.push(l)
+  return ledgers
+}
+
+export function ConcertScore({ tones, keySig, harmony }: { tones: StaffTone[]; keySig?: Key; harmony?: boolean }) {
+  const { play, playChord, audio } = useMusic()
   const [hearing, setHearing] = useState<number[]>([])
+  const [phase, setPhase] = useState<'idle' | 'split' | 'block'>('idle')
   const key = keySig ?? { tonic: 'C', mode: 'major' as const }
   const count = signature(key)
   const keyY = count > 0 ? [0, 3, -1, 2, 5, 1, 4] : [4, 1, 5, 2, 6, 3, 7]
   const scaleNotes = scale(key)
   const first = 105 + Math.abs(count) * 14
-  const width = Math.max(390, first + Math.max(1, tones.length) * 70)
+  const stacked = !!harmony && tones.length > 1
+  const width = Math.max(390, first + Math.max(1, tones.length) * 70 + (stacked ? 120 : 0))
   const concertTop = 56
   const concertBottom = concertTop + 48
+  const chordX = width - 58
+  const melodyEnd = stacked ? chordX - 54 : width - 30
   const accidentals = new Map<number, string>()
   const positions = tones.map((tone, i) => {
-    const x = first + (width - first - 30) * (i + 0.5) / Math.max(1, tones.length)
-    const name = tone.name
-    const line = octave(tone.midi, name) * 7 + letterIndex(name)
-    const y = concertBottom - (line - 30) * 6
-    const prior = accidentals.get(line) ?? scaleNotes.find(n => n[0] === name[0])
-    const mark = prior !== name ? marks[name.slice(1)] ?? marks[name.slice(1, 2)] ?? '' : ''
-    accidentals.set(line, name)
-    const ledgers = []
-    for (let l = concertTop - 12; l >= y; l -= 12) ledgers.push(l)
-    for (let l = concertBottom + 12; l <= y; l += 12) ledgers.push(l)
-    return { x, y, tone, mark, ledgers }
+    const x = first + (melodyEnd - first) * (i + 0.5) / Math.max(1, tones.length)
+    const y = staffY(tone, concertBottom)
+    const prior = accidentals.get(octave(tone.midi, tone.name) * 7 + letterIndex(tone.name))
+      ?? scaleNotes.find(n => n[0] === tone.name[0])
+    const mark = prior !== tone.name ? marks[tone.name.slice(1)] ?? marks[tone.name.slice(1, 2)] ?? '' : ''
+    accidentals.set(octave(tone.midi, tone.name) * 7 + letterIndex(tone.name), tone.name)
+    return { x, y, tone, mark, ledgers: ledgersFor(y, concertTop, concertBottom), offset: 0, lane: 0 }
   })
+  const chordAccidentals = new Map<number, string>()
+  const chordNotes = stacked ? [...tones].sort((a, b) => a.midi - b.midi).map(tone => {
+    const y = staffY(tone, concertBottom)
+    const line = octave(tone.midi, tone.name) * 7 + letterIndex(tone.name)
+    const prior = chordAccidentals.get(line) ?? scaleNotes.find(n => n[0] === tone.name[0])
+    const mark = prior !== tone.name ? marks[tone.name.slice(1)] ?? marks[tone.name.slice(1, 2)] ?? '' : ''
+    chordAccidentals.set(line, tone.name)
+    return { y, tone, mark, ledgers: ledgersFor(y, concertTop, concertBottom), offset: 0, lane: 0 }
+  }) : []
+  let previousY = Infinity
+  let shifted = false
+  for (const note of chordNotes) {
+    note.offset = previousY - note.y <= 6 && !shifted ? 14 : 0
+    shifted = note.offset > 0
+    previousY = note.y
+  }
+  let accidentalY = Infinity
+  let lane = 0
+  for (const note of [...chordNotes].reverse()) {
+    if (!note.mark) continue
+    lane = accidentalY - note.y < 34 ? lane + 1 : 0
+    accidentalY = note.y
+    note.lane = lane
+  }
+  const chordYs = chordNotes.map(note => note.y)
+  const stemUp = !chordYs.length || Math.max(...chordYs) - (concertTop + 24) > (concertTop + 24) - Math.min(...chordYs)
   const ink = [
     concertTop - 28, concertBottom + 24,
     ...positions.flatMap(({ y, mark, ledgers }) => [y - 36, y + 12, ...ledgers, ...(mark ? [y - 22, y + 18] : [])]),
+    ...chordNotes.flatMap(({ y, mark, ledgers }) => [stemUp ? y - 36 : y + 36, y + 12, y - 12, ...ledgers, ...(mark ? [y - 22, y + 18] : [])]),
   ]
   const viewTop = Math.min(...ink) - 8
   const viewHeight = Math.max(...ink) - viewTop + 8
   const sounding = (tone: StaffTone) => hearing.includes(tone.midi) && audio.playing.includes(id(voice(tone.midi)))
+  useEffect(() => {
+    if (phase !== 'split' || !stacked) return
+    const timer = window.setTimeout(() => setPhase('block'), chordHold(tones.length) * 1000)
+    return () => clearTimeout(timer)
+  }, [phase, stacked, tones.length])
   function hear(tone: StaffTone) {
+    setPhase('idle')
     setHearing([tone.midi])
     play([voice(tone.midi)], 'single')
   }
   function hearAll() {
     setHearing(tones.map(tone => tone.midi))
-    play(tones.map(tone => voice(tone.midi)), tones.length > 1 ? 'arpeggio' : 'single')
+    const notes = tones.map(tone => voice(tone.midi))
+    if (harmony) {
+      setPhase('split')
+      playChord(notes)
+    } else play(notes, tones.length > 1 ? 'arpeggio' : 'single')
   }
+  const splitActive = (tone: StaffTone) => sounding(tone) && phase !== 'block'
+  const blockActive = (tone: StaffTone) => sounding(tone) && phase === 'block'
   return <div className="score concert">
     <div className="score-scroll">
       <svg viewBox={`0 ${viewTop} ${width} ${viewHeight}`} aria-label="五线谱">
@@ -184,11 +236,24 @@ export function ConcertScore({ tones, keySig }: { tones: StaffTone[]; keySig?: K
           <g key={`${tone.midi}-${tone.name}-${x}`}>
             {ledgers.map(l => <path key={l} d={`M${x - 12} ${l}h24`} stroke="currentColor" />)}
             {mark && <text className="glyph" x={x - 26} y={y}>{mark}</text>}
-            <SymbolTarget x={x} y={y} name={`谱音 ${tone.name}`} active={sounding(tone)} click={() => hear(tone)}>
+            <SymbolTarget x={x} y={y} name={`谱音 ${tone.name}`} active={splitActive(tone)} click={() => hear(tone)}>
               <ellipse rx="8" ry="5.6" transform="rotate(-18)" />
               <path d="M7 0v-33" stroke="currentColor" strokeWidth="1.6" />
             </SymbolTarget>
           </g>)}
+        {!!chordNotes.length && <g>
+          {stemUp
+            ? <path d={`M${chordX + 7} ${Math.max(...chordYs)}V${Math.min(...chordYs) - 33}`} stroke="currentColor" strokeWidth="1.6" />
+            : <path d={`M${chordX - 7} ${Math.min(...chordYs)}V${Math.max(...chordYs) + 33}`} stroke="currentColor" strokeWidth="1.6" />}
+          {chordNotes.map(({ y, tone, mark, ledgers, offset, lane }) =>
+            <g key={`chord-${tone.midi}-${tone.name}`}>
+              {ledgers.map(l => <path key={l} d={`M${chordX + offset - 12} ${l}h24`} stroke="currentColor" />)}
+              {mark && <text className="glyph" x={chordX - 26 - lane * 14} y={y}>{mark}</text>}
+              <SymbolTarget x={chordX + offset} y={y} hit={10} name={`柱式 ${tone.name}`} active={blockActive(tone)} click={() => hear(tone)}>
+                <ellipse rx="8" ry="5.6" transform="rotate(-18)" />
+              </SymbolTarget>
+            </g>)}
+        </g>}
       </svg>
     </div>
     <div className="row captions">

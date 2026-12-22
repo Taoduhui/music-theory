@@ -474,7 +474,7 @@ const lesson09: Course = {
     {
       title: '先看 C、E、G',
       after: 'staff',
-      body: '下面这行谱是 C、E、G。最下面的 C 是根音，中间的 E 是三音，上面的 G 是五音。字母隔一个取一个。\n\n点这三个音，听它们叠在一起的声音。C 到 E 是大三度，E 到 G 是小三度。根音到三音是大三度、三音到五音是小三度时，这种三和弦叫大三和弦。C、E、G 符合这个构成，所以这是 C 大三和弦。',
+      body: '下面这行谱是 C、E、G。最下面的 C 是根音，中间的 E 是三音，上面的 G 是五音。字母隔一个取一个。\n\n点这三个音。谱上先是分开的 C、E、G，后面是叠在一起的柱式和弦。再播放这行谱：先听它们从低到高一个一个出来，再听它们一起响。C 到 E 是大三度，E 到 G 是小三度。根音到三音是大三度、三音到五音是小三度时，这种三和弦叫大三和弦。C、E、G 符合这个构成，所以这是 C 大三和弦。',
     },
     {
       title: '改三音或五音，性质就变',
@@ -487,7 +487,7 @@ const lesson09: Course = {
     },
   ],
   lectureStaff: staff('C4', 'E4', 'G4'),
-  staff: true, concert: true, lab: 'staff',
+  staff: true, concert: true, harmony: true, lab: 'staff',
   guided: [
     chordSpell('C', 'major'),
     q('大三和弦的音程叠置是？', '大三度加小三度', ['大三度加小三度', '小三度加大三度', '两个小三度'], '大三和弦先大三后小三。', { miss: '先看根音到三音，再看三音到五音。' }),
@@ -521,7 +521,7 @@ const lesson10: Course = {
     {
       title: '先看原位',
       after: 'staff',
-      body: '下面这行谱从低到高是 C、E、G。最低音是根音 C，所以叫原位。点这三个音，记住最低的是谁。',
+      body: '下面这行谱从低到高是 C、E、G。最低音是根音 C，所以叫原位。点这三个音，记住最低的是谁。谱上后面叠在一起的，就是这三音同时发声的样子。再播放这行谱，先听它们从低到高一个一个出来，再听它们一起响。',
     },
     {
       title: '最低音换了，转位就换了',
@@ -533,7 +533,7 @@ const lesson10: Course = {
     },
   ],
   lectureStaff: staff('C4', 'E4', 'G4'),
-  staff: true, concert: true, lab: 'staff',
+  staff: true, concert: true, harmony: true, lab: 'staff',
   guided: [
     q('E–G–C 是 C 大三和弦的哪种位置？', '第一转位', ['原位', '第一转位', '第二转位'], '最低音是三音 E。', { miss: '转位只看最低音是根音、三音还是五音。' }),
     q('G–C–E 是哪种位置？', '第二转位', ['原位', '第一转位', '第二转位'], '最低音是五音 G。'),
@@ -568,7 +568,7 @@ const lesson11: Course = {
     {
       title: '从 F♯ 出发写出减三和弦',
       after: 'staff',
-      body: '下面这行谱是 F♯、A、C。先写下根音字母 F，再隔一个字母取 A，再隔一个字母取 C。\n\nF♯ 到 A 是小三度，A 到 C 也是小三度。两个小三度叠在一起，叫减三和弦，所以这是 F♯ 减三和弦。点这三个音，听这两个小三度。',
+      body: '下面这行谱是 F♯、A、C。先写下根音字母 F，再隔一个字母取 A，再隔一个字母取 C。\n\nF♯ 到 A 是小三度，A 到 C 也是小三度。两个小三度叠在一起，叫减三和弦，所以这是 F♯ 减三和弦。点这三个音。谱上后面叠在一起的，就是这三个音同时发声的样子。再播放这行谱，先听它们从低到高一个一个出来，再听它们一起响。',
     },
     {
       title: '看见三个音，先排回三度',
@@ -579,7 +579,7 @@ const lesson11: Course = {
     },
   ],
   lectureStaff: staff('F♯4', 'A4', 'C5'),
-  staff: true, concert: true, lab: 'staff',
+  staff: true, concert: true, harmony: true, lab: 'staff',
   guided: [
     chordSpell('F♯', 'diminished'),
     q('D–F–A♭ 的根音是？', 'D', ['D', 'F', 'A♭'], '按三度排列后根音是 D。'),
@@ -613,7 +613,7 @@ const lesson12: Course = {
     {
       title: '先看四个叠在一起的音',
       after: 'staff',
-      body: '下面这行谱从低到高是 G、B、D、F。下面三个音 G、B、D 是 G 大三和弦，最上面再加一个 F。点这四个音。七和弦就是在三和弦上再叠一个音：根音、三音、五音，再加七音。这里 G 是根音，B 是三音，D 是五音，F 是七音。',
+      body: '下面这行谱从低到高是 G、B、D、F。下面三个音 G、B、D 是 G 大三和弦，最上面再加一个 F。点这四个音。谱上后面叠在一起的，就是这四个音同时发声的样子。再播放这行谱，先听它们从低到高一个一个出来，再听它们一起响。七和弦就是在三和弦上再叠一个音：根音、三音、五音，再加七音。这里 G 是根音，B 是三音，D 是五音，F 是七音。',
     },
     {
       title: '七音和底下的三和弦一起决定名称',
@@ -628,7 +628,7 @@ const lesson12: Course = {
     },
   ],
   lectureStaff: staff('G3', 'B3', 'D4', 'F4'),
-  staff: true, concert: true, lab: 'staff',
+  staff: true, concert: true, harmony: true, lab: 'staff',
   guided: [
     chordSpell('C', 'major7'),
     chordSpell('G', 'dominant7'),
@@ -662,7 +662,7 @@ const lesson13: Course = {
     {
       title: '先看原位的 G 属七',
       after: 'staff',
-      body: '下面这行谱从低到高是 G、B、D、F。最低音是根音 G，所以是原位。原位七和弦的数字低音常写作 7。',
+      body: '下面这行谱从低到高是 G、B、D、F。最低音是根音 G，所以是原位。原位七和弦的数字低音常写作 7。谱上后面叠在一起的，就是这四个音同时发声的样子。播放这行谱时，先听它们从低到高一个一个出来，再听它们一起响。',
     },
     {
       title: '最低音依次换成三音、五音、七音',
@@ -675,7 +675,7 @@ const lesson13: Course = {
     },
   ],
   lectureStaff: staff('G3', 'B3', 'D4', 'F4'),
-  staff: true, concert: true, lab: 'staff',
+  staff: true, concert: true, harmony: true, lab: 'staff',
   guided: [
     q('七和弦第一转位的低音是？', '三音', ['根音', '三音', '五音', '七音'], '第一转位以三音为低音。'),
     q('第三转位的低音是？', '七音', ['三音', '五音', '七音'], '第三转位以七音为低音。', { miss: '七和弦有四个音，转位看最低音是第几个和弦音。' }),
@@ -709,7 +709,7 @@ const lesson14: Course = {
   lecture: [
     {
       title: '先比较半减七和减七',
-      body: '下面这行谱是 B、D、F、A。底下 B、D、F 是减三和弦，七音 A 相对 B 是小七度。减三和弦再加小七度，叫半减七和弦。这四个音符合这个构成，所以这是 B 半减七。\n\n再看下一行：七音再降低，变成 A♭。减三和弦再加减七度，叫减七和弦。七音成了减七度，所以这是 B 减七。点这两行，听七音只差半音。',
+      body: '下面这行谱是 B、D、F、A。底下 B、D、F 是减三和弦，七音 A 相对 B 是小七度。减三和弦再加小七度，叫半减七和弦。这四个音符合这个构成，所以这是 B 半减七。\n\n再看下一行：七音再降低，变成 A♭。减三和弦再加减七度，叫减七和弦。七音成了减七度，所以这是 B 减七。点这两行。每行后面都有叠在一起的柱式和弦。先听各音依次出来，再听它们一起响，比较七音只差半音。',
       boards: [
         { after: 0, caption: 'B 半减七：七音是 A。', staff: staff('B3', 'D4', 'F4', 'A4') },
         { after: 1, caption: 'B 减七：七音是 A♭。', staff: staff('B3', 'D4', 'F4', 'A♭4') },
@@ -724,7 +724,7 @@ const lesson14: Course = {
     },
   ],
   lectureStaff: staff('B3', 'D4', 'F4', 'A4'),
-  staff: true, concert: true, lab: 'staff',
+  staff: true, concert: true, harmony: true, lab: 'staff',
   guided: [
     chordSpell('B', 'halfDiminished7'),
     q('B–D–F–A 是什么和弦？', 'B 半减七和弦', ['B 半减七和弦', 'B 减七和弦', 'B 小七和弦'], '减三和弦加小七度。'),

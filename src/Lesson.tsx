@@ -98,10 +98,10 @@ function Guide({ lesson, content }: { lesson: Lesson; content: Course }) {
             <p className="lesson-copy">{paragraph}</p>
             {step.boards?.filter(board => board.after === index).map(board => <div className="lecture-board" key={board.caption}>
               <p>{board.caption}</p>
-              <ConcertScore tones={board.staff} keySig={board.key} />
+              <ConcertScore tones={board.staff} keySig={board.key} harmony={content.harmony} />
             </div>)}
           </div>)}
-          {step.after === 'staff' && content.concert && <ConcertScore tones={content.lectureStaff ?? []} />}
+          {step.after === 'staff' && content.concert && <ConcertScore tones={content.lectureStaff ?? []} harmony={content.harmony} />}
           {step.after === 'circle' && <>
             {content.circle && <Circle />}
             {content.concert && <ConcertScore tones={keyScaleStaff(music.key)} keySig={music.key} />}
@@ -112,7 +112,7 @@ function Guide({ lesson, content }: { lesson: Lesson; content: Course }) {
           {content.circle && <Circle />}
           {content.concert && <ConcertScore
             tones={content.circle ? keyScaleStaff(music.key) : content.lectureStaff ?? []}
-            keySig={content.circle ? music.key : undefined} />}
+            keySig={content.circle ? music.key : undefined} harmony={content.harmony} />}
         </>}
       {content.fretboard && <>
         <Fretboard max={content.max ?? 12} showNames={content.showNames} />
@@ -188,7 +188,7 @@ function QuizBlock({ title, questions, content, onDone, adaptive }: {
   onDone: (score: number) => void
   adaptive?: boolean
 }) {
-  const { play, patch, audio } = useMusic()
+  const { play, playChord, patch, audio } = useMusic()
   const [queue, setQueue] = useState(questions)
   const [index, setIndex] = useState(0)
   const [score, setScore] = useState(0)
@@ -211,7 +211,7 @@ function QuizBlock({ title, questions, content, onDone, adaptive }: {
     const notes = playable(q)
     if (notes.length) {
       patch({ selection: notes })
-      if (q.listen) play(notes, q.listen)
+      if (q.listen) content?.harmony ? playChord(notes) : play(notes, q.listen)
     } else if (q.staff?.length) {
       patch({ selection: q.staff.map(tone => voice(tone.midi)) })
     }
@@ -231,7 +231,7 @@ function QuizBlock({ title, questions, content, onDone, adaptive }: {
       const notes = playable(q)
       if (notes.length) {
         patch({ selection: notes })
-        play(notes, q.listen ?? (notes.length > 1 ? 'arpeggio' : 'single'))
+        content?.harmony ? playChord(notes) : play(notes, q.listen ?? (notes.length > 1 ? 'arpeggio' : 'single'))
       }
       if (adaptive) {
         const extra = questions[Math.max(0, questions.indexOf(q) - 1)] ?? questions[0]
@@ -252,10 +252,10 @@ function QuizBlock({ title, questions, content, onDone, adaptive }: {
     <div className="rule-heading"><h2>{title} · {index + 1} / {queue.length}</h2></div>
     <p className="instruction">{q.prompt}</p>
     {q.listen && <div className="row">
-      <Action onClick={() => play(playable(q), q.listen!)}>再听一次</Action>
+      <Action onClick={() => content?.harmony ? playChord(playable(q)) : play(playable(q), q.listen!)}>再听一次</Action>
       {audio.sampleStatus === 'error' && <span>采样暂不可用，请看谱或按音名作答。</span>}
     </div>}
-    {concert && !!q.staff?.length && <ConcertScore tones={q.staff} keySig={q.key} />}
+    {concert && !!q.staff?.length && <ConcertScore tones={q.staff} keySig={q.key} harmony={content?.harmony} />}
     {fretboard && <>
       <Fretboard max={content?.max ?? 12} showNames onPick={q.pick || q.picks ? pick : undefined} marks={q.pick || q.picks ? picked : q.notes} />
       <Selection />

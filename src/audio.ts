@@ -24,6 +24,10 @@ export function sequence(positions: Position[], mode: PlaybackMode) {
   return notes.map((p, i) => ({ p, delay: mode === 'arpeggio' ? 0.18 * i : 0 }))
 }
 
+export function chordHold(count: number) {
+  return 0.18 * Math.max(0, count - 1) + 0.5
+}
+
 async function request(path: string) {
   const response = await fetch(`${import.meta.env.BASE_URL}samples/${path}`, { signal: AbortSignal.timeout(8000) })
   if (!response.ok) throw new Error(path)
@@ -134,6 +138,7 @@ export class Sampler {
   }
 
   stop(name?: string) {
+    if (!name) this.generation += 1
     for (const [key, voice] of this.voices) {
       if (name && name !== key) continue
       clearTimeout(voice.timer)
@@ -194,5 +199,14 @@ export class Sampler {
       for (const { p, voice } of group) if (this.voices.get(id(p)) === voice) this.stop(id(p))
       if (token === this.generation) this.failed()
     }
+  }
+
+  async playChord(positions: Position[]) {
+    await this.play(positions, positions.length > 1 ? 'arpeggio' : 'single')
+    if (positions.length < 2) return
+    const token = this.generation
+    await new Promise(resolve => setTimeout(resolve, chordHold(positions.length) * 1000))
+    if (token !== this.generation) return
+    await this.play(positions, 'block')
   }
 }

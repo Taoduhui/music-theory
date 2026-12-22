@@ -40,6 +40,7 @@ export type Course = {
   staff?: boolean
   fretboard?: boolean
   concert?: boolean
+  harmony?: boolean
   max?: number
   showNames?: boolean
   lab: keyof typeof labs

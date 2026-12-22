@@ -113,6 +113,9 @@ function useStore() {
   function play(notes: Position[], mode = music.playbackMode) {
     void sampler.play(notes, mode)
   }
+  function playChord(notes: Position[]) {
+    void sampler.playChord(notes)
+  }
   function toggle(p: Position) {
     const rest = music.selection.filter(n => id(n) !== id(p))
     if (rest.length < music.selection.length) {
@@ -129,7 +132,7 @@ function useStore() {
     setMusic(initialMusic())
     setProgress(initialProgress())
   }
-  return { music, patch, progress, save, audio, play, toggle, sampler, reset, storageError }
+  return { music, patch, progress, save, audio, play, playChord, toggle, sampler, reset, storageError }
 }
 
 const Store = createContext<ReturnType<typeof useStore> | null>(null)

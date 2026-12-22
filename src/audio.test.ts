@@ -57,6 +57,22 @@ it('preloads only six recordings before a gesture, reuses bytes and cancels prev
   sampler.stop()
 })
 
+it('plays a chord as an arpeggio and then as a block', async () => {
+  vi.useFakeTimers()
+  const { sampler, starts } = setup()
+  const chord = openStrings.slice(0, 3)
+  const done = sampler.playChord(chord)
+  await vi.waitFor(() => expect(starts).toHaveLength(3))
+  expect(starts[1] - starts[0]).toBeCloseTo(0.18)
+  expect(starts[2] - starts[1]).toBeCloseTo(0.18)
+  await vi.advanceTimersByTimeAsync(900)
+  await done
+  expect(starts).toHaveLength(6)
+  expect(new Set(starts.slice(3)).size).toBe(1)
+  sampler.stop()
+  vi.useRealTimers()
+})
+
 it('tries MP3 then FreePats, retries failed requests, and never plays beyond B5', async () => {
   const { sampler, state, errors, fetch, rates } = setup()
   for (const file of ['meta/6', 'freepats/41']) {
