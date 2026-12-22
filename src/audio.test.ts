@@ -60,12 +60,12 @@ it('preloads only six recordings before a gesture, reuses bytes and cancels prev
 it('tries MP3 then FreePats, retries failed requests, and never plays beyond B5', async () => {
   const { sampler, state, errors, fetch, rates } = setup()
   for (const file of ['meta/6', 'freepats/41']) {
-    for (const ext of ['ogg', 'mp3']) errors.add(`/samples/${file}.${ext}`)
+    for (const ext of ['ogg', 'mp3']) errors.add(`${import.meta.env.BASE_URL}samples/${file}.${ext}`)
   }
   await sampler.play([openStrings[0]], 'single')
   expect(state()?.sampleStatus).toBe('error')
-  expect(fetch.mock.calls.map(([path]) => path)).toEqual(['/samples/manifest.json', ...errors])
-  errors.delete('/samples/freepats/41.ogg')
+  expect(fetch.mock.calls.map(([path]) => path)).toEqual([`${import.meta.env.BASE_URL}samples/manifest.json`, ...errors])
+  errors.delete(`${import.meta.env.BASE_URL}samples/freepats/41.ogg`)
   await sampler.play([openStrings[0]], 'single')
   expect(state()?.message).toContain('备用')
   expect(rates[0].value).toBeCloseTo(2 ** (-1 / 12))

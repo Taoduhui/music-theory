@@ -4,7 +4,7 @@ import { App } from './App'
 import { MusicProvider } from './state'
 
 createRoot(document.getElementById('root')!).render(
-  <BrowserRouter>
+  <BrowserRouter basename={import.meta.env.BASE_URL}>
     <MusicProvider><App /></MusicProvider>
   </BrowserRouter>,
 )

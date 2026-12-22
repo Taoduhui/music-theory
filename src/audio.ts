@@ -25,7 +25,7 @@ export function sequence(positions: Position[], mode: PlaybackMode) {
 }
 
 async function request(path: string) {
-  const response = await fetch(`/samples/${path}`, { signal: AbortSignal.timeout(8000) })
+  const response = await fetch(`${import.meta.env.BASE_URL}samples/${path}`, { signal: AbortSignal.timeout(8000) })
   if (!response.ok) throw new Error(path)
   return response
 }
