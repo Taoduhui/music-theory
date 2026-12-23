@@ -25,7 +25,7 @@ export function Analysis({ stage }: { stage: number }) {
         第 {index + 1} 小节
       </Action>)}
     </div>
-    <Score readOnly />
+    <Score readOnly harmony />
     <Fretboard locked max={5} marks={notes} showNames />
     <Selection />
     {questions.length > 0

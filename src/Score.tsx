@@ -10,21 +10,35 @@ const tab = 232
 const bottom = top + 48
 const marks: Record<string, string> = { '♯': '\uE262', '♭': '\uE260', '': '\uE261', '♯♯': '\uE263', '♭♭': '\uE264' }
 
-function SymbolTarget({ x, y, active, name, click, hit, children }: {
-  x: number; y: number; active: boolean; name: string; click?: () => void; hit?: number; children: ReactNode
+function SymbolTarget({ x, y, active, name, click, hit, hitH, children }: {
+  x: number; y: number; active: boolean; name: string; click?: () => void; hit?: number; hitH?: number; children: ReactNode
 }) {
+  const width = hit ? hit * 2 : 32
+  const height = hitH ?? hit ?? 32
+  const top = hitH ? 8 - hitH : hit ? -hit / 2 : -16
   return <g transform={`translate(${x}, ${y})`} className={`symbol ${active ? 'active' : ''}`}
     role={click ? 'button' : undefined} tabIndex={click ? 0 : undefined} aria-label={name}
-    onClick={click} onKeyDown={e => {
-      if (click && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); click() }
+    onClick={e => { e.stopPropagation(); click?.() }} onKeyDown={e => {
+      if (click && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); e.stopPropagation(); click() }
     }}>
-    <rect x={hit ? -hit : -16} y={hit ? -hit / 2 : -16} width={hit ? hit * 2 : 32} height={hit ?? 32} fill="transparent" />
+    <rect x={-width / 2} y={top} width={width} height={height} fill="transparent" />
     {children}
   </g>
 }
 
-export function Score({ readOnly = false, cSolfege = false }: { readOnly?: boolean; cSolfege?: boolean }) {
-  const { music, patch, play, audio, progress } = useMusic()
+function ChordHit({ x, y, width, height, active, click }: {
+  x: number; y: number; width: number; height: number; active?: boolean; click: () => void
+}) {
+  return <rect className={`chord-hit ${active ? 'active' : ''}`} x={x} y={y} width={width} height={height}
+    fill="transparent" role="button" tabIndex={0} aria-label="柱式和弦" onClick={click} onKeyDown={e => {
+      if (e.key !== ' ' && e.key !== 'Enter') return
+      e.preventDefault()
+      click()
+    }} />
+}
+
+export function Score({ readOnly = false, cSolfege = false, harmony = false }: { readOnly?: boolean; cSolfege?: boolean; harmony?: boolean }) {
+  const { music, patch, play, playChord, audio, progress } = useMusic()
   const { selection, key, start, spellings, focus } = music
   const [choosing, setChoosing] = useState<string>()
   const current = selection.find(p => id(p) === choosing)
@@ -34,10 +48,14 @@ export function Score({ readOnly = false, cSolfege = false }: { readOnly?: boole
   const first = 105 + Math.abs(count) * 14
   // Align a chord on one beat. Additional notes on the same string need a new beat.
   const beats: Position[][] = []
-  for (const p of selection) {
-    const beat = beats.find(group => group.every(n => n.string !== p.string))
-    if (beat) beat.push(p)
-    else beats.push([p])
+  if (harmony) {
+    for (const p of selection) {
+      const beat = beats.find(group => group.every(n => n.string !== p.string))
+      if (beat) beat.push(p)
+      else beats.push([p])
+    }
+  } else {
+    for (const p of selection) beats.push([p])
   }
   const width = Math.max(readOnly ? 390 : 580, first + beats.length * 105)
   const accidentals = new Map<number, string>()
@@ -84,36 +102,48 @@ export function Score({ readOnly = false, cSolfege = false }: { readOnly?: boole
       <svg viewBox={`0 0 ${width} 345`} style={{ minWidth: readOnly ? 0 : width }} aria-label="高音谱表与六线谱">
         {Array.from({ length: 11 }, (_, i) => {
           const y = i < 5 ? top + 12 * i : tab + 19 * (i - 5)
-          return <path key={i} d={`M10 ${y}H${width - 10}`} stroke="currentColor" />
+          return <path key={i} d={`M10 ${y}H${width - 10}`} stroke="currentColor" pointerEvents="none" />
         })}
-        {[10, width - 10].map(x => <path key={x} d={`M${x} ${top}V${tab + 95}`} stroke="currentColor" strokeWidth="2" />)}
+        {[10, width - 10].map(x => <path key={x} d={`M${x} ${top}V${tab + 95}`} stroke="currentColor" strokeWidth="2" pointerEvents="none" />)}
         <text className="glyph" x="20" y={bottom - 12}>{'\uE050'}</text>
         {keyY.slice(0, Math.abs(count)).map((step, i) => <text key={i} className="glyph"
           x={63 + i * 14} y={top + step * 6}>{marks[count > 0 ? '♯' : '♭']}</text>)}
         {['T', 'A', 'B'].map((c, i) => <text key={c} x="26" y={tab + 27 + i * 26} className="tab">{c}</text>)}
         {!selection.length && <text x={first} y="198">点选指板上的音，在这里对照两种记谱。</text>}
-        {positions.map(({ x, y, p, mark, lane, ledgers, duplicate, offset }) =>
-          <g key={id(p)}>
-            {ledgers.map(l => <path key={l} d={`M${x + offset - 12} ${l}h24`} stroke="currentColor" />)}
-            {mark && <text className="glyph" x={x - 26 - lane * 14} y={y}>{mark}</text>}
-            {!duplicate && <SymbolTarget x={x + offset} y={y}
-              name={`记谱音 ${cSolfege ? withCSolfege(fullName(pitch(p) + 12, key, spellings), pitch(p) + 12, key, spellings) : fullName(pitch(p) + 12, key, spellings)}`}
-              active={selection.some(n => pitch(n) === pitch(p) && active(n))}
-              click={readOnly ? () => play([p], 'single') : () => locate(p, true)}>
-              <ellipse rx="8" ry="5.6" transform="rotate(-18)" />
-              <path d="M7 0v-33" stroke="currentColor" strokeWidth="1.6" />
-            </SymbolTarget>}
-            <SymbolTarget x={x} y={tab + (p.string - 1) * 19} name={`六线谱 ${locationName(p)}`}
-              active={active(p)} click={readOnly ? () => play([p], 'single') : () => locate(p, false)}>
-              <rect x="-12" y="-9" width="24" height="18" className="tab-bg" />
-              <text textAnchor="middle" y="6" fontWeight="bold">{p.fret}</text>
-            </SymbolTarget>
-          </g>)}
+        {beats.map((beat, i) => {
+          const chord = positions.filter(item => beat.some(p => id(p) === id(item.p)))
+          const x = chord[0]?.x ?? first
+          const ys = chord.map(item => item.y)
+          const playBlock = () => play(beat, beat.length > 1 ? 'block' : 'single')
+          return <g key={`beat-${i}`}>
+            {harmony && beat.length > 1 && <ChordHit x={x - 28} y={Math.min(...ys) - 40} width={56}
+              height={Math.max(...ys) - Math.min(...ys) + 80} active={beat.every(active)} click={playBlock} />}
+            {chord.map(({ y, p, mark, lane, ledgers, duplicate, offset }) =>
+              <g key={id(p)}>
+                {ledgers.map(l => <path key={l} d={`M${x + offset - 12} ${l}h24`} stroke="currentColor" pointerEvents="none" />)}
+                {mark && <text className="glyph" x={x - 26 - lane * 14} y={y} pointerEvents="none">{mark}</text>}
+                {!duplicate && <SymbolTarget x={x + offset} y={y} hit={harmony ? 12 : undefined} hitH={harmony ? 44 : undefined}
+                  name={`记谱音 ${cSolfege ? withCSolfege(fullName(pitch(p) + 12, key, spellings), pitch(p) + 12, key, spellings) : fullName(pitch(p) + 12, key, spellings)}`}
+                  active={selection.some(n => pitch(n) === pitch(p) && active(n))}
+                  click={readOnly ? () => play([p], 'single') : () => locate(p, true)}>
+                  <ellipse rx="8" ry="5.6" transform="rotate(-18)" />
+                  <path d="M7 0v-33" stroke="currentColor" strokeWidth="1.6" />
+                </SymbolTarget>}
+                <SymbolTarget x={x} y={tab + (p.string - 1) * 19} hit={harmony ? 12 : undefined} name={`六线谱 ${locationName(p)}`}
+                  active={active(p)} click={readOnly ? () => play([p], 'single') : () => locate(p, false)}>
+                  <rect x="-12" y="-9" width="24" height="18" className="tab-bg" />
+                  <text textAnchor="middle" y="6" fontWeight="bold">{p.fret}</text>
+                </SymbolTarget>
+              </g>)}
+          </g>
+        })}
       </svg>
     </div>
     <div className="row captions">{selection.map(p => <span key={id(p)} className={active(p) ? 'highlight' : ''}>
       {active(p) && '✓ '}记谱 {cSolfege ? withCSolfege(fullName(pitch(p) + 12, key, spellings), pitch(p) + 12, key, spellings) : fullName(pitch(p) + 12, key, spellings)} · 实际 {cSolfege ? withCSolfege(fullName(pitch(p), key, spellings), pitch(p), key, spellings) : fullName(pitch(p), key, spellings)}
-    </span>)}</div>
+    </span>)}
+      {!!selection.length && <Action onClick={() => harmony && selection.length > 1 ? playChord(selection) : play(selection, selection.length > 1 ? 'arpeggio' : 'single')}>播放这行谱</Action>}
+    </div>
     {current && <div className="row">
       同音弦位
       {candidates(pitch(current), start).map(p => <Action key={id(p)} selected={id(p) === id(current)}
@@ -221,34 +251,42 @@ export function ConcertScore({ tones, keySig, harmony }: { tones: StaffTone[]; k
       playChord(notes)
     } else play(notes, tones.length > 1 ? 'arpeggio' : 'single')
   }
+  function hearBlock() {
+    setPhase('block')
+    setHearing(tones.map(tone => tone.midi))
+    play(tones.map(tone => voice(tone.midi)), 'block')
+  }
   const splitActive = (tone: StaffTone) => sounding(tone) && phase !== 'block'
   const blockActive = (tone: StaffTone) => sounding(tone) && phase === 'block'
   return <div className="score concert">
     <div className="score-scroll">
       <svg viewBox={`0 ${viewTop} ${width} ${viewHeight}`} aria-label="五线谱">
-        {Array.from({ length: 5 }, (_, i) => <path key={i} d={`M10 ${concertTop + 12 * i}H${width - 10}`} stroke="currentColor" />)}
-        {[10, width - 10].map(x => <path key={x} d={`M${x} ${concertTop}V${concertBottom}`} stroke="currentColor" strokeWidth="2" />)}
+        {Array.from({ length: 5 }, (_, i) => <path key={i} d={`M10 ${concertTop + 12 * i}H${width - 10}`} stroke="currentColor" pointerEvents="none" />)}
+        {[10, width - 10].map(x => <path key={x} d={`M${x} ${concertTop}V${concertBottom}`} stroke="currentColor" strokeWidth="2" pointerEvents="none" />)}
         <text className="glyph" x="20" y={concertBottom - 12}>{'\uE050'}</text>
         {keyY.slice(0, Math.abs(count)).map((step, i) => <text key={i} className="glyph"
           x={63 + i * 14} y={concertTop + step * 6}>{marks[count > 0 ? '♯' : '♭']}</text>)}
         {!tones.length && <text x={first} y={concertBottom + 8}>本课用五线谱对照音名与音程。</text>}
         {positions.map(({ x, y, tone, mark, ledgers }) =>
           <g key={`${tone.midi}-${tone.name}-${x}`}>
-            {ledgers.map(l => <path key={l} d={`M${x - 12} ${l}h24`} stroke="currentColor" />)}
-            {mark && <text className="glyph" x={x - 26} y={y}>{mark}</text>}
+            {ledgers.map(l => <path key={l} d={`M${x - 12} ${l}h24`} stroke="currentColor" pointerEvents="none" />)}
+            {mark && <text className="glyph" x={x - 26} y={y} pointerEvents="none">{mark}</text>}
             <SymbolTarget x={x} y={y} name={`谱音 ${tone.name}`} active={splitActive(tone)} click={() => hear(tone)}>
               <ellipse rx="8" ry="5.6" transform="rotate(-18)" />
               <path d="M7 0v-33" stroke="currentColor" strokeWidth="1.6" />
             </SymbolTarget>
           </g>)}
         {!!chordNotes.length && <g>
+          <ChordHit x={chordX - 32} y={Math.min(...chordYs) - 42} width={64}
+            height={Math.max(...chordYs) - Math.min(...chordYs) + 84}
+            active={phase === 'block' && tones.every(sounding)} click={hearBlock} />
           {stemUp
-            ? <path d={`M${chordX + 7} ${Math.max(...chordYs)}V${Math.min(...chordYs) - 33}`} stroke="currentColor" strokeWidth="1.6" />
-            : <path d={`M${chordX - 7} ${Math.min(...chordYs)}V${Math.max(...chordYs) + 33}`} stroke="currentColor" strokeWidth="1.6" />}
+            ? <path d={`M${chordX + 7} ${Math.max(...chordYs)}V${Math.min(...chordYs) - 33}`} stroke="currentColor" strokeWidth="1.6" pointerEvents="none" />
+            : <path d={`M${chordX - 7} ${Math.min(...chordYs)}V${Math.max(...chordYs) + 33}`} stroke="currentColor" strokeWidth="1.6" pointerEvents="none" />}
           {chordNotes.map(({ y, tone, mark, ledgers, offset, lane }) =>
             <g key={`chord-${tone.midi}-${tone.name}`}>
-              {ledgers.map(l => <path key={l} d={`M${chordX + offset - 12} ${l}h24`} stroke="currentColor" />)}
-              {mark && <text className="glyph" x={chordX - 26 - lane * 14} y={y}>{mark}</text>}
+              {ledgers.map(l => <path key={l} d={`M${chordX + offset - 12} ${l}h24`} stroke="currentColor" pointerEvents="none" />)}
+              {mark && <text className="glyph" x={chordX - 26 - lane * 14} y={y} pointerEvents="none">{mark}</text>}
               <SymbolTarget x={chordX + offset} y={y} hit={10} name={`柱式 ${tone.name}`} active={blockActive(tone)} click={() => hear(tone)}>
                 <ellipse rx="8" ry="5.6" transform="rotate(-18)" />
               </SymbolTarget>

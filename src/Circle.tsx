@@ -2,11 +2,11 @@ import { Action } from './controls'
 import { useMusic } from './state'
 import { fifths, keyName, keys, midiOf, scale, signature, voice, type Key } from './theory'
 
-const width = 1080
-const height = 1040
-const cx = 540
-const cy = 500
-const radius = 352
+const width = 1180
+const height = 1180
+const cx = 590
+const cy = 560
+const radius = 390
 const marks: Record<string, string> = { '♯': '\uE262', '♭': '\uE260' }
 const twins: Record<string, { major: string; minor: string }> = {
   B: { major: 'C♭', minor: 'A♭' },
@@ -55,12 +55,13 @@ function scaleVoices(key: Key) {
   })
 }
 
-function MiniStaff({ keySig, x, y, staffWidth = 118, stepX = 11, onPlay }: {
+function MiniStaff({ keySig, x, y, staffWidth = 148, stepX = 12, onPlay }: {
   keySig: Key; x: number; y: number; staffWidth?: number; stepX?: number; onPlay: () => void
 }) {
   const count = signature(keySig)
   const steps = count > 0 ? [0, 3, -1, 2, 5, 1, 4] : [4, 1, 5, 2, 6, 3, 7]
   const gap = 7
+  const names = altered(keySig)
   return <g className="mini-staff" role="button" tabIndex={0}
     aria-label={`播放 ${keyName(keySig)} 音阶`}
     onClick={onPlay} onKeyDown={event => {
@@ -68,12 +69,13 @@ function MiniStaff({ keySig, x, y, staffWidth = 118, stepX = 11, onPlay }: {
       event.preventDefault()
       onPlay()
     }}>
-    <rect x={x - 4} y={y - 10} width={staffWidth + 8} height="48" fill="transparent" />
+    <rect x={x - 4} y={y - 10} width={staffWidth + 8} height="62" fill="transparent" />
     {Array.from({ length: 5 }, (_, i) =>
       <path key={i} d={`M${x} ${y + i * gap}H${x + staffWidth}`} stroke="currentColor" strokeWidth="1" />)}
     <text className="glyph" x={x + 2} y={y + 26}>{'\uE050'}</text>
     {steps.slice(0, Math.abs(count)).map((step, i) =>
-      <text key={i} className="glyph" x={x + 26 + i * stepX} y={y + step * 3.5}>{marks[count > 0 ? '♯' : '♭']}</text>)}
+      <text key={i} className="glyph" x={x + 28 + i * stepX} y={y + step * 3.5}>{marks[count > 0 ? '♯' : '♭']}</text>)}
+    <text className="sig" x={x + staffWidth / 2} y={y + 50} textAnchor="middle">{names.length ? names.join(' ') : '空'}</text>
   </g>
 }
 
@@ -124,9 +126,9 @@ export function Circle() {
         const otherMinor = twin ? minorOf(twin.minor) : undefined
         const selected = signature(key) === pair || (!!otherMajor && signature(otherMajor) === pair)
         const angle = -Math.PI / 2 + index * Math.PI / 6
-        const at = polar(twin ? radius + 28 : radius, angle)
-        const boxW = 156
-        const boxH = twin ? 228 : 128
+        const at = polar(twin ? radius + 36 : radius, angle)
+        const boxW = 176
+        const boxH = twin ? 292 : 156
         const left = at.x - boxW / 2
         const top = at.y - boxH / 2
         if (twin && minor && otherMajor && otherMinor) {
@@ -135,15 +137,15 @@ export function Circle() {
             <KeyButton keySig={key} x={at.x} y={top + 18} label={`${tonic} 大调`} kind="major"
               pressed={current.tonic === key.tonic && current.mode === 'major'}
               onPick={() => patch({ key })} />
-            <MiniStaff keySig={key} x={at.x - 59} y={top + 42} onPlay={() => hear(key)} />
-            <KeyButton keySig={minor} x={at.x} y={top + 92} label={`${minor.tonic} 小调`} kind="minor"
+            <MiniStaff keySig={key} x={at.x - 74} y={top + 40} onPlay={() => hear(key)} />
+            <KeyButton keySig={minor} x={at.x} y={top + 112} label={`${minor.tonic} 小调`} kind="minor"
               pressed={current.tonic === minor.tonic && current.mode === 'minor'}
               onPick={() => patch({ key: minor })} />
-            <KeyButton keySig={otherMajor} x={at.x} y={top + 122} label={`${twin.major} 大调`} kind="major"
+            <KeyButton keySig={otherMajor} x={at.x} y={top + 148} label={`${twin.major} 大调`} kind="major"
               pressed={current.tonic === otherMajor.tonic && current.mode === 'major'}
               onPick={() => patch({ key: otherMajor })} />
-            <MiniStaff keySig={otherMajor} x={at.x - 59} y={top + 146} onPlay={() => hear(otherMajor)} />
-            <KeyButton keySig={otherMinor} x={at.x} y={top + 206} label={`${twin.minor} 小调`} kind="minor"
+            <MiniStaff keySig={otherMajor} x={at.x - 74} y={top + 170} onPlay={() => hear(otherMajor)} />
+            <KeyButton keySig={otherMinor} x={at.x} y={top + 248} label={`${twin.minor} 小调`} kind="minor"
               pressed={current.tonic === otherMinor.tonic && current.mode === 'minor'}
               onPick={() => patch({ key: otherMinor })} />
           </g>
@@ -153,8 +155,8 @@ export function Circle() {
           <KeyButton keySig={key} x={at.x} y={top + 18} label={`${tonic} 大调`} kind="major"
             pressed={current.tonic === key.tonic && current.mode === 'major'}
             onPick={() => patch({ key })} />
-          <MiniStaff keySig={key} x={at.x - 59} y={top + 46} onPlay={() => hear(key)} />
-          {minor && <KeyButton keySig={minor} x={at.x} y={top + 108} label={`${minor.tonic} 小调`} kind="minor"
+          <MiniStaff keySig={key} x={at.x - 74} y={top + 42} onPlay={() => hear(key)} />
+          {minor && <KeyButton keySig={minor} x={at.x} y={top + 128} label={`${minor.tonic} 小调`} kind="minor"
             pressed={current.tonic === minor.tonic && current.mode === 'minor'}
             onPick={() => patch({ key: minor })} />}
         </g>

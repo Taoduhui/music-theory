@@ -76,7 +76,7 @@ function Workspace({ name, staff }: { name: string; staff: boolean }) {
     <p>{staff ? '点品位写入两行谱。点音符选择同音弦位，点六线谱数字试听。' : '点弦选音并试听，再点同一位置取消。可依次选中多个音。'}</p>
       {has('1.1') && <Choices label="播放" options={playback} value={playbackMode}
       change={playbackMode => { sampler.stop(); patch({ playbackMode }) }} />}
-    {staff && <Score />}
+    {staff && <Score harmony={selection.length > 1} />}
     {full && <div className="row switches">
       <Action selected={names} onClick={() => setNames(!names)}>全部标签 {names ? '开' : '关'}</Action>
       {has('0.6') && <Action selected={scale} onClick={() => setScale(!scale)}>调内音阶 {scale ? '开' : '关'}</Action>}

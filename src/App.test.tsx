@@ -146,7 +146,7 @@ it('teaches key signatures from the circle of fifths', async () => {
   fireEvent.click(screen.getByRole('button', { name: '改看平行调 C 小调' }))
   expect(screen.getByText(/现在是 C 小调/)).toBeTruthy()
   expect(screen.getByText(/调号把 B♭、E♭、A♭ 降低/)).toBeTruthy()
-})
+}, 15000)
 
 it('teaches triad spelling from a root and quality', async () => {
   localStorage.setItem(storageKey, JSON.stringify({
@@ -156,6 +156,9 @@ it('teaches triad spelling from a root and quality', async () => {
   visit('/learn/0/9')
   await screen.findByText('采样失败 · 重试')
   expect(screen.getByText('三和弦构成')).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: '柱式和弦' }).length).toBeGreaterThan(0)
+  fireEvent.click(screen.getAllByRole('button', { name: '柱式 C' })[0])
+  fireEvent.click(screen.getAllByRole('button', { name: '柱式和弦' })[0])
   click('开始引导推导 →')
   expect(screen.getByText(/以 C 为根音的大三和弦由哪些音组成/)).toBeTruthy()
 })

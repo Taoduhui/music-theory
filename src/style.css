@@ -249,7 +249,7 @@ article a { text-decoration: underline; text-underline-offset: 4px; }
 .lecture-board { margin: 4px 0 16px; }
 .lecture-board p { margin: 0 0 6px; color: var(--brown); font-weight: bold; }
 .spell, .circle { margin-block: 12px; }
-.circle svg { display: block; width: min(1080px, 100%); margin: 8px auto 0; color: var(--ink); }
+.circle svg { display: block; width: min(1180px, 100%); margin: 8px auto 0; color: var(--ink); }
 .circle .ring { fill: none; stroke: #a79269; stroke-width: 1.6; }
 .circle .card { fill: #fffaf0; stroke: #a79269; stroke-width: 1.2; }
 .circle .cell.selected .card, .circle .cell:hover .card { fill: #eed495; stroke: var(--ink); }
@@ -261,7 +261,8 @@ article a { text-decoration: underline; text-underline-offset: 4px; }
 .circle .hub { fill: var(--ink); font-family: var(--serif); font-size: 22px; font-weight: bold; text-anchor: middle; }
 .circle .hub-sub, .circle .dir { fill: var(--soft); font-family: var(--serif); font-size: 14px; text-anchor: middle; }
 .circle .dir { font-size: 15px; }
-.circle .glyph { font-family: Bravura; font-size: 28px; fill: var(--ink); pointer-events: none; }
+.circle .glyph { font-family: Bravura; font-size: 22px; fill: var(--ink); pointer-events: none; }
+.circle .sig { fill: var(--soft); font-family: var(--serif); font-size: 11px; pointer-events: none; }
 .circle .mini-staff { cursor: pointer; }
 .circle .mini-staff:hover .glyph, .circle .mini-staff:hover path { color: var(--brown); stroke: var(--brown); }
 .circle-read { margin-top: 12px; }
@@ -367,6 +368,8 @@ article a { text-decoration: underline; text-underline-offset: 4px; }
 .symbol[role=button] { cursor: pointer; }
 .symbol.active, .symbol:hover, .highlight { color: var(--red); fill: currentColor; }
 .symbol.active ellipse { stroke: var(--ink); stroke-width: 1.8; }
+.chord-hit { fill: transparent; stroke: none; cursor: pointer; outline: none; }
+g:has(> .chord-hit:hover) .symbol, g:has(> .chord-hit:focus-visible) .symbol, g:has(> .chord-hit.active) .symbol { color: var(--red); fill: currentColor; }
 .tab-bg { fill: var(--paper); }
 .active .tab-bg { stroke: var(--ink); fill: #eed495; }
 .tab { font-weight: bold; font-size: 24px; }

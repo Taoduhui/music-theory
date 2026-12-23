@@ -63,7 +63,7 @@ export function UnitPage() {
 }
 
 function Guide({ lesson, content }: { lesson: Lesson; content: Course }) {
-  const { progress, patch, save, sampler, music } = useMusic()
+  const { progress, patch, save, sampler, music, play } = useMusic()
   const unit = unitOf(lesson.id)
   const strong = !!unit && unit.lessons[0] === lesson.id && progress.diagnosed
     && unit.diagnosis.length > 0 && unit.diagnosis.every(index => !progress.diagnosisMissed.includes(index))
@@ -74,7 +74,7 @@ function Guide({ lesson, content }: { lesson: Lesson; content: Course }) {
     patch({
       selection: content.lectureNotes ?? (content.lectureStaff ?? []).map(tone => voice(tone.midi)),
       start: 1, playbackMode: 'single', displayMode: 'noteName',
-      ...(content.circle && { key: { tonic: 'C', mode: 'major' as const } }),
+      key: { tonic: 'C', mode: 'major' as const }, spellings: {},
     })
     return () => sampler.stop()
   }, [lesson.path])
@@ -115,8 +115,12 @@ function Guide({ lesson, content }: { lesson: Lesson; content: Course }) {
             keySig={content.circle ? music.key : undefined} harmony={content.harmony} />}
         </>}
       {content.fretboard && <>
-        <Fretboard max={content.max ?? 12} showNames={content.showNames} />
-        {content.staff && !content.concert && <Score readOnly />}
+        <Fretboard max={content.max ?? 12} showNames={content.showNames} onPick={p => {
+          if (!music.selection.some(n => id(n) === id(p))) patch({ selection: [...music.selection, p] })
+          else patch({ focus: p })
+          play([p], 'single')
+        }} />
+        {content.staff && !content.concert && <Score readOnly harmony={content.harmony} />}
         <Selection />
       </>}
       <Action className="primary" onClick={() => setPhase(1)}>开始引导推导 →</Action>
@@ -244,7 +248,8 @@ function QuizBlock({ title, questions, content, onDone, adaptive }: {
     const next = picked.some(item => id(item) === id(p)) ? picked.filter(item => id(item) !== id(p)) : [...picked, p]
     setPicked(next)
     patch({ selection: next })
-    play(next, next.length > 1 ? 'arpeggio' : 'single')
+    if (content?.harmony && next.length > 1) playChord(next)
+    else play(next, next.length > 1 ? 'arpeggio' : 'single')
   }
   const firstMiss = tries === 1 && !settled && !!choice
   const last = index === queue.length - 1
@@ -258,6 +263,7 @@ function QuizBlock({ title, questions, content, onDone, adaptive }: {
     {concert && !!q.staff?.length && <ConcertScore tones={q.staff} keySig={q.key} harmony={content?.harmony} />}
     {fretboard && <>
       <Fretboard max={content?.max ?? 12} showNames onPick={q.pick || q.picks ? pick : undefined} marks={q.pick || q.picks ? picked : q.notes} />
+      {content?.staff && !concert && <Score readOnly harmony={content.harmony} />}
       <Selection />
       {(q.pick || q.picks) && !settled && <Action className="primary" onClick={() => grade(q.answer, picked)}>核对该位置</Action>}
     </>}

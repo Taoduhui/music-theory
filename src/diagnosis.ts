@@ -45,7 +45,7 @@ export const diagnoseBank: DiagnoseItem[] = [
   },
   {
     skill: '等音', unit: '0.1',
-    prompt: 'C♯ 与 D♭ 在十二平均律中是什么关系？',
+    prompt: 'C♯ 与 D♭ 是什么关系？',
     answer: '同音异名',
     options: ['同音异名', '大二度', '小二度', '纯八度'],
     why: 'C♯ 与 D♭ 实际音高相同，写法不同，称为等音或同音异名。',
